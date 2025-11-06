@@ -1,4 +1,4 @@
-import React, { useCallback } from "react";
+import React, { useCallback, useEffect } from "react";
 import { LoadingOverlay } from "@mantine/core";
 import styled from "styled-components";
 import Editor, { type EditorProps, loader, type OnMount, useMonaco } from "@monaco-editor/react";
@@ -21,7 +21,14 @@ const editorOptions: EditorProps["options"] = {
   placeholder: "Start typing...",
 };
 
-const TextEditor = () => {
+interface TextEditorProps {
+  value?: string;
+  onChange?: (value: string) => void;
+  height?: string;
+  language?: string;
+}
+
+const TextEditor = ({ value, onChange, height, language }: TextEditorProps) => {
   const monaco = useMonaco();
   const contents = useFile(state => state.contents);
   const setContents = useFile(state => state.setContents);
@@ -31,7 +38,7 @@ const TextEditor = () => {
   const theme = useConfig(state => (state.darkmodeEnabled ? "vs-dark" : "light"));
   const fileType = useFile(state => state.format);
 
-  React.useEffect(() => {
+  useEffect(() => {
     monaco?.languages.json.jsonDefaults.setDiagnosticsOptions({
       validate: true,
       allowComments: true,
@@ -48,7 +55,7 @@ const TextEditor = () => {
     });
   }, [jsonSchema, monaco?.languages.json.jsonDefaults]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     const beforeunload = (e: BeforeUnloadEvent) => {
       if (getHasChanges()) {
         const confirmationMessage =
@@ -78,14 +85,14 @@ const TextEditor = () => {
         <Editor
           className="sentry-mask"
           data-sentry-mask="true"
-          height="100%"
-          language={fileType}
+          height={height || "100%"}
+          language={language || fileType}
           theme={theme}
-          value={contents}
+          value={value ?? contents}
           options={editorOptions}
           onMount={handleMount}
           onValidate={errors => setError(errors[0]?.message || "")}
-          onChange={contents => setContents({ contents, skipUpdate: true })}
+          onChange={value => (onChange ? onChange(value ?? "") : setContents({ contents: value, skipUpdate: true }))}
           loading={<LoadingOverlay visible />}
         />
       </StyledWrapper>
