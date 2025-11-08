@@ -1,0 +1,153 @@
+import React from "react";
+import type { ModalProps } from "@mantine/core";
+import { Modal, Stack, Text, ScrollArea, Flex, CloseButton, Button, TextInput, Group } from "@mantine/core";
+import { CodeHighlight } from "@mantine/code-highlight";
+import { LuPencil, LuCheck, LuX } from "react-icons/lu";
+import type { NodeData } from "../../../types/graph";
+import useGraph from "../../editor/views/GraphView/stores/useGraph";
+
+// return object from json removing array and object fields
+const normalizeNodeData = (nodeRows: NodeData["text"]) => {
+  if (!nodeRows || nodeRows.length === 0) return "{}";
+  if (nodeRows.length === 1 && !nodeRows[0].key) return `${nodeRows[0].value}`;
+
+  const obj = {};
+  nodeRows?.forEach(row => {
+    if (row.type !== "array" && row.type !== "object") {
+      if (row.key) obj[row.key] = row.value;
+    }
+  });
+  return JSON.stringify(obj, null, 2);
+};
+
+// return json path in the format $["customer"]
+const jsonPathToString = (path?: NodeData["path"]) => {
+  if (!path || path.length === 0) return "$";
+  const segments = path.map(seg => (typeof seg === "number" ? seg : `"${seg}"`));
+  return `$[${segments.join("][")}]`;
+};
+
+export const NodeModal = ({ opened, onClose }: ModalProps) => {
+  const nodeData = useGraph(state => state.selectedNode);
+  const setNodes = useGraph(state => state.setNodes);
+  const [isEditing, setIsEditing] = React.useState(false);
+  const [editedValue, setEditedValue] = React.useState(normalizeNodeData(nodeData?.text ?? []));
+
+  React.useEffect(() => {
+    setEditedValue(normalizeNodeData(nodeData?.text ?? []));
+  }, [nodeData]);
+
+  const isLeafNode = React.useMemo(() => {
+    if (!nodeData?.text) return false;
+    return nodeData.text.length === 1 && !nodeData.text[0].key && 
+           nodeData.text[0].type !== 'array' && nodeData.text[0].type !== 'object';
+  }, [nodeData]);
+
+  const handleEdit = () => {
+    setIsEditing(true);
+  };
+
+  const handleSave = () => {
+    if (!nodeData) return;
+    
+    setNodes(prevNodes => prevNodes.map(node => {
+      if (node.id === nodeData.id) {
+        return {
+          ...node,
+          text: [{
+            ...node.text[0],
+            value: editedValue.replace(/^"|"$/g, '') // Remove quotes if present
+          }]
+        };
+      }
+      return node;
+    }));
+    
+    setIsEditing(false);
+  };
+
+  const handleCancel = () => {
+    setIsEditing(false);
+    setEditedValue(normalizeNodeData(nodeData?.text ?? []));
+  };
+
+  return (
+    <Modal size="auto" opened={opened} onClose={onClose} centered withCloseButton={false}>
+      <Stack pb="sm" gap="sm">
+        <Stack gap="xs">
+          <Flex justify="space-between" align="center">
+            <Text fz="xs" fw={500}>
+              Content
+            </Text>
+            <Group>
+              {isLeafNode && !isEditing && (
+                <Button
+                  variant="subtle"
+                  size="xs"
+                  leftSection={<LuPencil size={14} />}
+                  onClick={handleEdit}
+                >
+                  Edit
+                </Button>
+              )}
+              <CloseButton onClick={onClose} />
+            </Group>
+          </Flex>
+          <ScrollArea.Autosize mah={250} maw={600}>
+            {isEditing ? (
+              <Stack>
+                <TextInput
+                  value={editedValue}
+                  onChange={(e) => setEditedValue(e.currentTarget.value)}
+                  size="xs"
+                />
+                <Group justify="flex-end">
+                  <Button
+                    variant="subtle"
+                    size="xs"
+                    color="red"
+                    leftSection={<LuX size={14} />}
+                    onClick={handleCancel}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    variant="subtle"
+                    size="xs"
+                    color="green"
+                    leftSection={<LuCheck size={14} />}
+                    onClick={handleSave}
+                  >
+                    Save
+                  </Button>
+                </Group>
+              </Stack>
+            ) : (
+              <CodeHighlight
+                code={normalizeNodeData(nodeData?.text ?? [])}
+                miw={350}
+                maw={600}
+                language="json"
+                withCopyButton
+              />
+            )}
+          </ScrollArea.Autosize>
+        </Stack>
+        <Text fz="xs" fw={500}>
+          JSON Path
+        </Text>
+        <ScrollArea.Autosize maw={600}>
+          <CodeHighlight
+            code={jsonPathToString(nodeData?.path)}
+            miw={350}
+            mah={250}
+            language="json"
+            copyLabel="Copy to clipboard"
+            copiedLabel="Copied to clipboard"
+            withCopyButton
+          />
+        </ScrollArea.Autosize>
+      </Stack>
+    </Modal>
+  );
+};
