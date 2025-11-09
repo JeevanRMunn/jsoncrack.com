@@ -30,6 +30,7 @@ const jsonPathToString = (path?: NodeData["path"]) => {
 
 export const NodeModal = ({ opened, onClose }: ModalProps) => {
   const nodeData = useGraph(state => state.selectedNode);
+  const setSelectedNode = useGraph(state => state.setSelectedNode);
   const setContents = useFile(state => state.setContents);
   const getJson = useJson(state => state.json);
 
@@ -131,6 +132,18 @@ export const NodeModal = ({ opened, onClose }: ModalProps) => {
                         const newContents = JSON.stringify(parsed, null, 2);
                         // update editor contents which will propagate to live view
                         setContents({ contents: newContents });
+
+                        // immediately update selected node so modal shows new values
+                        if (nodeData) {
+                          const updatedText = nodeData.text.map(r => {
+                            if (r.key === "name") return { ...r, value: nameValue };
+                            if (r.key === "color") return { ...r, value: colorValue };
+                            return r;
+                          });
+
+                          setSelectedNode({ ...nodeData, text: updatedText });
+                        }
+
                         setEditing(false);
                       }
                     } catch (err) {
