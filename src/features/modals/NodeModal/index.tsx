@@ -1,25 +1,22 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import type { ModalProps } from "@mantine/core";
-import { Modal, Stack, Text, ScrollArea, Flex, CloseButton } from "@mantine/core";
+import {
+  Modal,
+  Stack,
+  Text,
+  ScrollArea,
+  Flex,
+  CloseButton,
+  Textarea,
+  Button,
+  Group,
+} from "@mantine/core";
 import { CodeHighlight } from "@mantine/code-highlight";
 import type { NodeData } from "../../../types/graph";
 import useGraph from "../../editor/views/GraphView/stores/useGraph";
+import useJson from "../../../store/useJson";
+import { set } from "lodash";
 
-// return object from json removing array and object fields
-const normalizeNodeData = (nodeRows: NodeData["text"]) => {
-  if (!nodeRows || nodeRows.length === 0) return "{}";
-  if (nodeRows.length === 1 && !nodeRows[0].key) return `${nodeRows[0].value}`;
-
-  const obj = {};
-  nodeRows?.forEach(row => {
-    if (row.type !== "array" && row.type !== "object") {
-      if (row.key) obj[row.key] = row.value;
-    }
-  });
-  return JSON.stringify(obj, null, 2);
-};
-
-// return json path in the format $["customer"]
 const jsonPathToString = (path?: NodeData["path"]) => {
   if (!path || path.length === 0) return "$";
   const segments = path.map(seg => (typeof seg === "number" ? seg : `"${seg}"`));
@@ -27,7 +24,52 @@ const jsonPathToString = (path?: NodeData["path"]) => {
 };
 
 export const NodeModal = ({ opened, onClose }: ModalProps) => {
+  const { json: fullJson, setJson } = useJson();
   const nodeData = useGraph(state => state.selectedNode);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editedJson, setEditedJson] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const getNodeContent = () => {
+    if (!nodeData) return null;
+    if (nodeData.path.length === 0) return JSON.parse(fullJson);
+
+    const path = nodeData.path;
+    const jsonObj = JSON.parse(fullJson);
+    let data = jsonObj;
+    for (const segment of path) {
+      data = data[segment];
+    }
+    return data;
+  };
+
+  useEffect(() => {
+    if (opened) {
+      const content = getNodeContent();
+      setEditedJson(JSON.stringify(content, null, 2));
+      setIsEditing(false);
+      setError(null);
+    }
+  }, [opened, nodeData]);
+
+  const handleSave = () => {
+    try {
+      const newJsonValue = JSON.parse(editedJson);
+      const jsonObj = JSON.parse(fullJson);
+      const path = nodeData?.path ?? [];
+
+      if (path.length === 0) {
+        setJson(JSON.stringify(newJsonValue));
+      } else {
+        set(jsonObj, path, newJsonValue);
+        setJson(JSON.stringify(jsonObj));
+      }
+
+      onClose();
+    } catch (e) {
+      setError("Invalid JSON format.");
+    }
+  };
 
   return (
     <Modal size="auto" opened={opened} onClose={onClose} centered withCloseButton={false}>
@@ -39,15 +81,43 @@ export const NodeModal = ({ opened, onClose }: ModalProps) => {
             </Text>
             <CloseButton onClick={onClose} />
           </Flex>
-          <ScrollArea.Autosize mah={250} maw={600}>
-            <CodeHighlight
-              code={normalizeNodeData(nodeData?.text ?? [])}
-              miw={350}
-              maw={600}
-              language="json"
-              withCopyButton
-            />
-          </ScrollArea.Autosize>
+          {isEditing ? (
+            <Stack>
+              <Textarea
+                value={editedJson}
+                onChange={event => setEditedJson(event.currentTarget.value)}
+                autosize
+                minRows={5}
+                maxRows={10}
+                miw={350}
+                maw={600}
+                error={error}
+              />
+              <Group justify="flex-end">
+                <Button variant="default" onClick={() => setIsEditing(false)}>
+                  Cancel
+                </Button>
+                <Button onClick={handleSave}>Save</Button>
+              </Group>
+            </Stack>
+          ) : (
+            <>
+              <ScrollArea.Autosize mah={250} maw={600}>
+                <CodeHighlight
+                  code={editedJson}
+                  miw={350}
+                  maw={600}
+                  language="json"
+                  withCopyButton
+                />
+              </ScrollArea.Autosize>
+              <Group justify="flex-end">
+                <Button variant="default" onClick={() => setIsEditing(true)}>
+                  Edit
+                </Button>
+              </Group>
+            </>
+          )}
         </Stack>
         <Text fz="xs" fw={500}>
           JSON Path
