@@ -56,48 +56,98 @@ export const NodeModal = ({ opened, onClose }: ModalProps) => {
     setEditValue("");
   };
 
-  const handleSaveEdit = async () => {
+const handleSaveEdit = async () => {
+  try {
+    // Parse edited snippet
+    let parsedEdit: any;
     try {
-      // First validate the snippet itself is valid JSON
-      try {
-        JSON.parse(editValue);
-      } catch (e) {
-        toast.error("Please enter valid JSON");
-        return; // Keep modal open in edit mode so user can fix the JSON
-      }
-
-      // Parse the full document to find the node to be edited
-      const contents = getContents();
-      const tree = parseTree(contents);
-
-      // If no path available, replace whole document
-      let start = 0;
-      let length = contents.length;
-
-      if (nodeData?.path && tree) {
-        // Find the node in the tree using the path
-        const found = findNodeAtLocation(tree, nodeData.path as any);
-        if (found && typeof found.offset === "number" && typeof found.length === "number") {
-          start = found.offset; // where the node starts
-          length = found.length; // how long the node is
-        }
-      }
-
-      const newContents = contents.slice(0, start) + editValue + contents.slice(start + length);
-
-      // validate the full document according to current format
-      await contentToJson(newContents, getFormat());
-
-      // If valid, update global contents which will drive the editor and graph
-      setContents({ contents: newContents, hasChanges: true });
-      setEditMode(false);
-      setEditValue("");
-      onClose();
-    } catch (error: any) {
-      const message = typeof error === "string" ? error : error?.message ?? "Failed to apply edit";
-      toast.error(message);
+      parsedEdit = JSON.parse(editValue);
+    } catch {
+      toast.error("Please enter valid JSON");
+      return;
     }
-  };
+
+    // Parse full JSON document
+    const contents = getContents();
+    let fullJson: any;
+    try {
+      fullJson = JSON.parse(contents);
+    } catch {
+      toast.error("Full document is not valid JSON");
+      return;
+    }
+
+    // Prepare newJson clone
+    let newJson: any;
+    if (!nodeData?.path || nodeData.path.length === 0) {
+      // Editing root
+      newJson = parsedEdit;
+    } else {
+      newJson = structuredClone(fullJson);
+
+      // Walk to parent of the node
+      let curr: any = newJson;
+      for (let i = 0; i < nodeData.path.length - 1; i++) {
+        curr = curr[nodeData.path[i]];
+      }
+      const lastKey = nodeData.path[nodeData.path.length - 1];
+      const originalNode = curr[lastKey];
+
+      // If originalNode is a plain object and parsedEdit is a plain object,
+      // update shallow fields while preserving nested objects/arrays
+      const isPlainObject = (x: any) =>
+        typeof x === "object" && x !== null && !Array.isArray(x);
+
+      if (isPlainObject(originalNode) && isPlainObject(parsedEdit)) {
+        // Clone originalNode so we can mutate without touching other refs
+        const merged = structuredClone(originalNode);
+
+        // Add or overwrite keys from the edited snippet
+        for (const [k, v] of Object.entries(parsedEdit)) {
+          merged[k] = v;
+        }
+
+        // Delete keys that user removed only if original value was primitive (or null)
+        for (const k of Object.keys(originalNode)) {
+          if (!(k in parsedEdit)) {
+            const origVal = originalNode[k];
+            const origIsObject = typeof origVal === "object" && origVal !== null;
+            const origIsArray = Array.isArray(origVal);
+
+            // If original value was object/array, we PRESERVE it (child node).
+            // If original value was primitive (string/number/boolean/null), we delete it.
+            if (!origIsObject || origIsArray) {
+              // We delete only when origVal is primitive OR null (i.e., not object)
+              if (!origIsObject) {
+                delete merged[k];
+              }
+            } else {
+              // origIsObject true. do nothing
+            }
+          }
+        }
+        // Assign merged object back
+        curr[lastKey] = merged;
+      } else {
+        // If either original or edited is not a plain object (primitive or array),
+        // treat edit as a full replacement.
+        curr[lastKey] = parsedEdit;
+      }
+    }
+
+    // Stringify, validate, save
+    const newContents = JSON.stringify(newJson, null, 2);
+    await contentToJson(newContents, getFormat());
+    setContents({ contents: newContents, hasChanges: true });
+
+    setEditMode(false);
+    setEditValue("");
+    onClose();
+  } catch (err: any) {
+    const message = typeof err === "string" ? err : err?.message ?? "Failed to apply edit";
+    toast.error(message);
+  }
+};
 
   return (
     <Modal size="auto" opened={opened} onClose={onClose} centered withCloseButton={false}>
