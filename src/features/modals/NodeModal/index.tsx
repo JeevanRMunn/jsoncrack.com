@@ -1,9 +1,10 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import type { ModalProps } from "@mantine/core";
-import { Modal, Stack, Text, ScrollArea, Flex, CloseButton } from "@mantine/core";
+import { Modal, Stack, Text, ScrollArea, Flex, CloseButton, Button, TextInput, Group, Textarea } from "@mantine/core";
 import { CodeHighlight } from "@mantine/code-highlight";
 import type { NodeData } from "../../../types/graph";
 import useGraph from "../../editor/views/GraphView/stores/useGraph";
+import useJson from "../../../store/useJson";
 
 // return object from json removing array and object fields
 const normalizeNodeData = (nodeRows: NodeData["text"]) => {
@@ -28,6 +29,76 @@ const jsonPathToString = (path?: NodeData["path"]) => {
 
 export const NodeModal = ({ opened, onClose }: ModalProps) => {
   const nodeData = useGraph(state => state.selectedNode);
+  const updateNode = useJson(state => state.updateNode);
+  const [editing, setEditing] = useState(false);
+  const [inputValue, setInputValue] = useState("");
+  const [editorValue, setEditorValue] = useState("");
+
+  useEffect(() => {
+    setEditing(false);
+    setInputValue("");
+  }, [nodeData?.path, opened]);
+
+  useEffect(() => {
+    if (editing && nodeData && nodeData.text && nodeData.text.length === 1) {
+      setInputValue(String(nodeData.text[0].value ?? ""));
+    }
+  }, [editing, nodeData]);
+
+  useEffect(() => {
+    if (editing && nodeData && nodeData.path && nodeData.path.length > 0) {
+      try {
+        const current = useJson.getState().json || "{}";
+        const parsed = JSON.parse(current);
+        let target: any = parsed;
+        for (let i = 0; i < nodeData.path!.length; i++) {
+          const seg = nodeData.path![i] as any;
+          target = target?.[seg];
+        }
+        setEditorValue(typeof target === "object" ? JSON.stringify(target, null, 2) : String(target ?? ""));
+      } catch (e) {
+        setEditorValue("");
+      }
+    } else if (!editing) {
+      setEditorValue("");
+    }
+  }, [editing, nodeData]);
+
+  const isEditable = !!(nodeData && nodeData.text && nodeData.text.length >= 1);
+
+  useEffect(() => {
+    if (opened) {
+      console.log("NodeModal opened: nodeData=", nodeData, "isEditable=", isEditable);
+    }
+  }, [opened, nodeData, isEditable]);
+
+  const parseInput = (str: string) => {
+    if (str === "null") return null;
+    if (str === "true") return true;
+    if (str === "false") return false;
+
+    const num = Number(str);
+    if (!Number.isNaN(num) && String(num) === str) return num;
+    return str;
+  };
+
+  const handleSave = () => {
+    if (!nodeData) return;
+    try {
+      let parsedValue: any;
+      if (nodeData.text.length > 1 || (editorValue && editorValue.trim().startsWith("{") || editorValue.trim().startsWith("["))) {
+        parsedValue = JSON.parse(editorValue);
+      } else {
+        parsedValue = parseInput(inputValue);
+      }
+
+      updateNode(nodeData.path, parsedValue);
+      setEditing(false);
+      onClose && onClose();
+    } catch (e) {
+      console.error("Failed to save node value:", e);
+    }
+  };
 
   return (
     <Modal size="auto" opened={opened} onClose={onClose} centered withCloseButton={false}>
@@ -37,16 +108,45 @@ export const NodeModal = ({ opened, onClose }: ModalProps) => {
             <Text fz="xs" fw={500}>
               Content
             </Text>
-            <CloseButton onClick={onClose} />
+            <Group>
+              {isEditable && !editing && (
+                <Button size="xs" color="blue" onClick={() => setEditing(true)}>
+                  Edit
+                </Button>
+              )}
+              {isEditable && editing && (
+                <>
+                  <Button size="xs" color="green" onClick={handleSave}>
+                    Save
+                  </Button>
+                  <Button size="xs" color="red" onClick={() => setEditing(false)}>
+                    Cancel
+                  </Button>
+                </>
+              )}
+              <CloseButton onClick={onClose} />
+            </Group>
           </Flex>
           <ScrollArea.Autosize mah={250} maw={600}>
-            <CodeHighlight
-              code={normalizeNodeData(nodeData?.text ?? [])}
-              miw={350}
-              maw={600}
-              language="json"
-              withCopyButton
-            />
+            {isEditable && editing ? (
+              nodeData && nodeData.text.length === 1 && nodeData.text[0].type !== "object" && nodeData.text[0].type !== "array" ? (
+                <TextInput
+                  value={inputValue}
+                  onChange={e => setInputValue(e.currentTarget.value)}
+                  placeholder={String(nodeData?.text?.[0]?.value ?? "")}
+                />
+              ) : (
+                <Textarea value={editorValue} onChange={e => setEditorValue(e.currentTarget.value)} minRows={6} />
+              )
+            ) : (
+              <CodeHighlight
+                code={normalizeNodeData(nodeData?.text ?? [])}
+                miw={350}
+                maw={600}
+                language="json"
+                withCopyButton
+              />
+            )}
           </ScrollArea.Autosize>
         </Stack>
         <Text fz="xs" fw={500}>
