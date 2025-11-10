@@ -3,7 +3,7 @@
  * This source code is licensed under the Apache 2.0 license found in the
  * LICENSE file in the root directory of this source tree.
  */
-import { parseTree, getNodePath, type Node } from "jsonc-parser";
+import { parseTree, getNodePath, parse as parseJsonC, type Node } from "jsonc-parser";
 import type { EdgeData, NodeData, NodeRow } from "../../../../../types/graph";
 import { calculateNodeSize } from "./utils/calculateNodeSize";
 
@@ -203,5 +203,67 @@ export const parser = (json: string): Graph => {
   }
 
   traverse(jsonTree);
+  // Prefer inline persisted properties: read color and name from the actual JSON structure when present
+  try {
+    const rootObj = parseJsonC(json) as any;
+    for (const n of nodes) {
+      try {
+        const path = (n as any).path as any[] | undefined;
+        if (!path) continue;
+        // walk to value at path
+        let cur = rootObj as any;
+        for (const seg of path) {
+          if (cur === undefined) break;
+          cur = cur?.[seg];
+        }
+        if (cur && typeof cur === "object" && !Array.isArray(cur)) {
+          if (cur.color) (n as any).color = cur.color;
+          if (cur.name) (n as any).name = cur.name;
+        } else if (path.length > 0) {
+          // primitive property: look for sibling key like `${key}_color`
+          const parentPath = path.slice(0, -1);
+          const key = path[path.length - 1];
+          let parent = rootObj as any;
+          for (const seg of parentPath) {
+            if (parent === undefined) break;
+            parent = parent?.[seg];
+          }
+          if (parent && typeof parent === "object") {
+            const colorKey = `${key}_color`;
+            if (parent[colorKey]) (n as any).color = parent[colorKey];
+            const nameKey = `${key}_name`;
+            if (parent[nameKey]) (n as any).name = parent[nameKey];
+          }
+        }
+      } catch (e) {
+        // ignore per-node errors
+      }
+    }
+  } catch (e) {
+    // ignore parse errors
+  }
+
+  // Attach metadata from top-level _jsoncrack_meta if present (e.g., color/name)
+  try {
+    const rootObj = parseJsonC(json) as any;
+    const meta = rootObj?._jsoncrack_meta as Record<string, any> | undefined;
+    if (meta) {
+      const jsonPathToString = (path?: any[]) => {
+        if (!path || path.length === 0) return "$";
+        const segments = path.map(seg => (typeof seg === "number" ? seg : `"${seg}"`));
+        return `$[${segments.join('][')}]`;
+      };
+
+      for (const n of nodes) {
+        const key = jsonPathToString((n as any).path);
+        if (meta[key]) {
+          Object.assign(n as any, meta[key]);
+        }
+      }
+    }
+  } catch (e) {
+    // ignore parse errors for metadata
+  }
+
   return { nodes, edges };
 };

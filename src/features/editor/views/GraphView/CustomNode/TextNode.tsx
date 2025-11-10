@@ -31,6 +31,9 @@ const Node = ({ node, x, y }: CustomNodeProps) => {
   const imagePreviewEnabled = useConfig(state => state.imagePreviewEnabled);
   const isImage = imagePreviewEnabled && isContentImage(JSON.stringify(text[0].value));
   const value = text[0].value;
+  // allow name override stored on node (from edit modal)
+  const nameOverride = (node as any).name as string | undefined;
+  const displayValue = nameOverride ?? value;
 
   return (
     <Styled.StyledForeignObject
@@ -51,8 +54,8 @@ const Node = ({ node, x, y }: CustomNodeProps) => {
           data-key={JSON.stringify(text)}
           $isParent={false}
         >
-          <Styled.StyledKey $value={value} $type={typeof text[0].value}>
-            <TextRenderer>{value}</TextRenderer>
+          <Styled.StyledKey $value={displayValue} $type={typeof text[0].value}>
+            <TextRenderer>{displayValue}</TextRenderer>
           </Styled.StyledKey>
         </StyledTextNodeWrapper>
       )}

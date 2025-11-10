@@ -43,6 +43,7 @@ interface GraphActions {
   centerView: () => void;
   clearGraph: () => void;
   setZoomFactor: (zoomFactor: number) => void;
+  updateNode: (id: string, patch: Partial<NodeData>) => void;
 }
 
 const useGraph = create<Graph & GraphActions>((set, get) => ({
@@ -51,6 +52,7 @@ const useGraph = create<Graph & GraphActions>((set, get) => ({
   setSelectedNode: nodeData => set({ selectedNode: nodeData }),
   setGraph: (data, options) => {
     const { nodes, edges } = parser(data ?? useJson.getState().json);
+    const prevSelected = get().selectedNode;
 
     if (nodes.length > SUPPORTED_LIMIT) {
       return set({
@@ -64,6 +66,8 @@ const useGraph = create<Graph & GraphActions>((set, get) => ({
       nodes,
       edges,
       aboveSupportedLimit: false,
+      // refresh selectedNode reference so UI (open modals) reflect updated node data
+      selectedNode: prevSelected ? nodes.find(n => n.id === prevSelected.id) || null : null,
       ...options,
     });
   },
@@ -101,6 +105,35 @@ const useGraph = create<Graph & GraphActions>((set, get) => ({
   },
   toggleFullscreen: fullscreen => set({ fullscreen }),
   setViewPort: viewPort => set({ viewPort }),
+  updateNode: (id: string, patch: Partial<NodeData>) => {
+    set(state => {
+      const nodes = state.nodes.map(n => {
+        if (n.id !== id) return n;
+        let updated = { ...n, ...patch } as NodeData & Record<string, any>;
+
+        // If a name was provided in patch, try to apply it to the node's text so UI that reads text updates
+        if ((patch as any).name) {
+          const name = (patch as any).name as string;
+          const newText = Array.isArray(n.text) ? n.text.map(t => ({ ...t })) : [];
+          if (newText.length > 0) {
+            // If the first row has a key, treat the "name" as the key; otherwise update the value
+            if (newText[0].key !== null) {
+              newText[0].key = name;
+            } else {
+              // try to coerce value to string/number if possible
+              newText[0].value = name as any;
+            }
+          }
+          updated = { ...updated, text: newText };
+        }
+
+        return updated;
+      });
+
+      const selectedNode = state.selectedNode && state.selectedNode.id === id ? nodes.find(n => n.id === id) || null : state.selectedNode;
+      return { nodes, selectedNode } as any;
+    });
+  },
 }));
 
 export default useGraph;
