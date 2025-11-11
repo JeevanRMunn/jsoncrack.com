@@ -19,11 +19,27 @@ const CustomNodeWrapper = (nodeProps: NodeProps<NodeData>) => {
   const setSelectedNode = useGraph(state => state.setSelectedNode);
   const setVisible = useModal(state => state.setVisible);
   const colorScheme = useComputedColorScheme();
+  const lastClickTime = React.useRef(0);
+  const lastClickedNode = React.useRef<string | null>(null);
 
   const handleNodeClick = React.useCallback(
     (_: React.MouseEvent<SVGGElement, MouseEvent>, data: NodeData) => {
+      const now = Date.now();
+      const isDoubleClick =
+        now - lastClickTime.current < 300 && lastClickedNode.current === data.id;
+
       if (setSelectedNode) setSelectedNode(data);
-      setVisible("NodeModal", true);
+
+      if (isDoubleClick) {
+        // Double click - open edit modal
+        setVisible("EditNodeModal", true);
+      } else {
+        // Single click - open info modal
+        setVisible("NodeModal", true);
+      }
+
+      lastClickTime.current = now;
+      lastClickedNode.current = data.id;
     },
     [setSelectedNode, setVisible]
   );

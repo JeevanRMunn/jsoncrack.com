@@ -2,6 +2,8 @@ import React from "react";
 import styled from "styled-components";
 import type { CustomNodeProps } from ".";
 import useConfig from "../../../../../store/useConfig";
+import { useModal } from "../../../../../store/useModal";
+import useGraph from "../stores/useGraph";
 import { isContentImage } from "../lib/utils/calculateNodeSize";
 import { TextRenderer } from "./TextRenderer";
 import * as Styled from "./styles";
@@ -14,6 +16,12 @@ const StyledTextNodeWrapper = styled.span<{ $isParent: boolean }>`
   width: 100%;
   overflow: hidden;
   padding: 0 10px;
+  position: relative;
+  gap: 8px;
+
+  &:hover .edit-button {
+    opacity: 1;
+  }
 `;
 
 const StyledImageWrapper = styled.div`
@@ -26,11 +34,37 @@ const StyledImage = styled.img`
   background: ${({ theme }) => theme.BACKGROUND_MODIFIER_ACCENT};
 `;
 
+const EditButton = styled.button`
+  opacity: 0;
+  transition: opacity 0.2s ease-in-out;
+  background: #3B82F6;
+  border: none;
+  color: white;
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-size: 11px;
+  cursor: pointer;
+  pointer-events: all;
+  flex-shrink: 0;
+
+  &:hover {
+    background: #2563EB;
+  }
+`;
+
 const Node = ({ node, x, y }: CustomNodeProps) => {
   const { text, width, height } = node;
   const imagePreviewEnabled = useConfig(state => state.imagePreviewEnabled);
   const isImage = imagePreviewEnabled && isContentImage(JSON.stringify(text[0].value));
   const value = text[0].value;
+  const setSelectedNode = useGraph(state => state.setSelectedNode);
+  const setVisible = useModal(state => state.setVisible);
+
+  const handleEditClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (setSelectedNode) setSelectedNode(node);
+    setVisible("EditNodeModal", true);
+  };
 
   return (
     <Styled.StyledForeignObject
@@ -54,6 +88,9 @@ const Node = ({ node, x, y }: CustomNodeProps) => {
           <Styled.StyledKey $value={value} $type={typeof text[0].value}>
             <TextRenderer>{value}</TextRenderer>
           </Styled.StyledKey>
+          <EditButton className="edit-button" onClick={handleEditClick} title="Edit value (or double-click node)">
+            Edit
+          </EditButton>
         </StyledTextNodeWrapper>
       )}
     </Styled.StyledForeignObject>
