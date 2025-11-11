@@ -36,6 +36,7 @@ interface GraphActions {
   setDirection: (direction: CanvasDirection) => void;
   setViewPort: (ref: ViewPort) => void;
   setSelectedNode: (nodeData: NodeData) => void;
+  updateNode: (nodeId: string, updatedNodeData: Partial<NodeData>) => void;
   focusFirstNode: () => void;
   toggleFullscreen: (value: boolean) => void;
   zoomIn: () => void;
@@ -49,6 +50,17 @@ const useGraph = create<Graph & GraphActions>((set, get) => ({
   ...initialStates,
   clearGraph: () => set({ nodes: [], edges: [], loading: false }),
   setSelectedNode: nodeData => set({ selectedNode: nodeData }),
+  updateNode: (nodeId: string, updatedNodeData: Partial<NodeData>) => {
+    const state = get();
+    const updatedNodes = state.nodes.map(node =>
+      node.id === nodeId ? { ...node, ...updatedNodeData } : node
+    );
+    const updatedSelectedNode =
+      state.selectedNode?.id === nodeId
+        ? { ...state.selectedNode, ...updatedNodeData }
+        : state.selectedNode;
+    set({ nodes: updatedNodes, selectedNode: updatedSelectedNode });
+  },
   setGraph: (data, options) => {
     const { nodes, edges } = parser(data ?? useJson.getState().json);
 
