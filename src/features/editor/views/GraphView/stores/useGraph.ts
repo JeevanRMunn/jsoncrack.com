@@ -73,10 +73,15 @@ const useGraph = create<Graph & GraphActions>((set, get) => ({
   },
   setLoading: loading => set({ loading }),
   focusFirstNode: () => {
-    const rootNode = document.querySelector("g[id$='node-1']");
-    get().viewPort?.camera?.centerFitElementIntoView(rootNode as HTMLElement, {
-      elementExtraMarginForZoom: 100,
-    });
+    // Try to find the first rendered node element. Previously this assumed a numeric
+    // id suffix like 'node-1', but node ids are now path-based and may not match that
+    // pattern. Select the first g element that has a data-id starting with 'node-'.
+    const rootNode = document.querySelector("g[data-id^='node-']") as HTMLElement | null;
+    if (rootNode) {
+      get().viewPort?.camera?.centerFitElementIntoView(rootNode, {
+        elementExtraMarginForZoom: 100,
+      });
+    }
   },
   setZoomFactor: zoomFactor => {
     const viewPort = get().viewPort;

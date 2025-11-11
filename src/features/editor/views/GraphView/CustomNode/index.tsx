@@ -13,11 +13,13 @@ export interface CustomNodeProps {
   x: number;
   y: number;
   hasCollapse?: boolean;
+  isSelected?: boolean;
 }
 
 const CustomNodeWrapper = (nodeProps: NodeProps<NodeData>) => {
   const setSelectedNode = useGraph(state => state.setSelectedNode);
   const setVisible = useModal(state => state.setVisible);
+  const selectedNode = useGraph(state => state.selectedNode);
   const colorScheme = useComputedColorScheme();
 
   const handleNodeClick = React.useCallback(
@@ -48,9 +50,24 @@ const CustomNodeWrapper = (nodeProps: NodeProps<NodeData>) => {
     >
       {({ node, x, y }) => {
         const hasKey = nodeProps.properties.text[0].key;
-        if (!hasKey) return <TextNode node={nodeProps.properties as NodeData} x={x} y={y} />;
+        if (!hasKey)
+          return (
+            <TextNode
+              node={nodeProps.properties as NodeData}
+              x={x}
+              y={y}
+              isSelected={selectedNode?.id === nodeProps.properties.id}
+            />
+          );
 
-        return <ObjectNode node={node as NodeData} x={x} y={y} />;
+        return (
+          <ObjectNode
+            node={node as NodeData}
+            x={x}
+            y={y}
+            isSelected={selectedNode?.id === nodeProps.properties.id}
+          />
+        );
       }}
     </Node>
   );
