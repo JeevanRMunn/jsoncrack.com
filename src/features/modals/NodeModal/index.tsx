@@ -1,8 +1,9 @@
 import React from "react";
 import type { ModalProps } from "@mantine/core";
-import { Modal, Stack, Text, ScrollArea, Flex, CloseButton } from "@mantine/core";
+import { Modal, Stack, Text, ScrollArea, Flex, CloseButton, Button } from "@mantine/core";
 import { CodeHighlight } from "@mantine/code-highlight";
 import type { NodeData } from "../../../types/graph";
+import { useModal } from "../../../store/useModal";
 import useGraph from "../../editor/views/GraphView/stores/useGraph";
 
 // return object from json removing array and object fields
@@ -29,19 +30,37 @@ const jsonPathToString = (path?: NodeData["path"]) => {
 export const NodeModal = ({ opened, onClose }: ModalProps) => {
   const nodeData = useGraph(state => state.selectedNode);
 
+  const [highlightCode, setHighlightCode] = React.useState<string>(() =>
+    normalizeNodeData(nodeData?.text ?? [])
+  );
+
+  React.useEffect(() => {
+    setHighlightCode(normalizeNodeData(nodeData?.text ?? []));
+  }, [nodeData]);
+
   return (
     <Modal size="auto" opened={opened} onClose={onClose} centered withCloseButton={false}>
       <Stack pb="sm" gap="sm">
         <Stack gap="xs">
           <Flex justify="space-between" align="center">
-            <Text fz="xs" fw={500}>
-              Content
+            <Text fz="md" fw={500}>
+              Node Content
             </Text>
             <CloseButton onClick={onClose} />
           </Flex>
+          <Flex justify="space-between" align="center">
+          <Text fz="xs" fw={500}>
+              Content
+          </Text>
+          <Button size="xs" variant="subtle" radius="sm" color="blue" onClick={() => {
+            useModal.getState().setVisible("Sidebar", true);
+          }}>
+            Edit
+          </Button>
+          </Flex>
           <ScrollArea.Autosize mah={250} maw={600}>
             <CodeHighlight
-              code={normalizeNodeData(nodeData?.text ?? [])}
+              code={highlightCode}
               miw={350}
               maw={600}
               language="json"
