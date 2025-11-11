@@ -73,6 +73,47 @@ export const StyledKey = styled.span<{
   white-space: nowrap;
 `;
 
+//Adding styled Button:
+export const StyledButton = styled.span<{
+  $isEditing?: boolean;
+  $compact?: boolean;
+  $disabled?: boolean;
+}>`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: ${({ $compact }) => ($compact ? "18px" : "22px")};
+  padding: 0 8px;
+  border-radius: 3px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  user-select: none;
+  pointer-events: all;
+  cursor: ${({ $disabled }) => ($disabled ? "not-allowed" : "pointer")};
+  background: ${({ theme, $isEditing }) =>
+    $isEditing ? "rgba(27, 255, 0, 0.08)" : "transparent"};
+  border: 1px solid
+    ${({ theme, $isEditing }) =>
+      $isEditing ? theme.TEXT_POSITIVE : theme.NODE_COLORS.DIVIDER};
+  color: ${({ theme, $isEditing }) =>
+    $isEditing ? theme.TEXT_POSITIVE : theme.NODE_COLORS.NODE_KEY};
+  box-sizing: border-box;
+
+  &:hover {
+    background: ${({ theme, $disabled }) =>
+      $disabled ? "transparent" : "rgba(255, 214, 0, 0.06)"};
+    border-color: ${({ theme }) => theme.TEXT_POSITIVE};
+  }
+
+  svg {
+    width: 12px;
+    height: 12px;
+    display: inline-block;
+  }
+`;
+
 export const StyledRow = styled.span<{ $value: TextColorFn["$value"] }>`
   padding: 3px 10px;
   height: ${NODE_DIMENSIONS.ROW_HEIGHT}px;
@@ -99,3 +140,4 @@ export const StyledChildrenCount = styled.span`
   padding: 10px;
   margin-left: -15px;
 `;
+

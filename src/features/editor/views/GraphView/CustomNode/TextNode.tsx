@@ -31,6 +31,7 @@ const Node = ({ node, x, y }: CustomNodeProps) => {
   const imagePreviewEnabled = useConfig(state => state.imagePreviewEnabled);
   const isImage = imagePreviewEnabled && isContentImage(JSON.stringify(text[0].value));
   const value = text[0].value;
+  
 
   return (
     <Styled.StyledForeignObject
