@@ -1,0 +1,675 @@
+# JSON Node Editor - Complete HTML/JavaScript Example
+
+This document provides a standalone HTML/JavaScript example of the JSON editor interface with edit, save, and cancel functionality.
+
+## Complete Working Example
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JSON Node Editor Example</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .panel {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            padding: 20px;
+            overflow: auto;
+        }
+
+        .panel h2 {
+            margin-top: 0;
+            margin-bottom: 15px;
+            color: #333;
+            font-size: 18px;
+        }
+
+        /* JSON Editor Styles */
+        #jsonEditor {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 10px;
+            height: 400px;
+            resize: vertical;
+            background: #f9f9f9;
+            color: #333;
+        }
+
+        /* Graph/Nodes Area */
+        .graph-area {
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            min-height: 400px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-content: flex-start;
+        }
+
+        .node {
+            background: white;
+            border: 2px solid #3b82f6;
+            border-radius: 8px;
+            padding: 12px 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 120px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .node:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        .node.selected {
+            background: #eff6ff;
+            border-color: #1e40af;
+        }
+
+        .node-title {
+            font-weight: bold;
+            color: #1e40af;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .node-data {
+            font-size: 12px;
+            color: #666;
+            line-height: 1.4;
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 20px 25px rgba(0,0,0,0.2);
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+            font-size: 16px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-close:hover {
+            color: #333;
+        }
+
+        .modal-content {
+            padding: 20px;
+        }
+
+        .section {
+            margin-bottom: 15px;
+        }
+
+        .section-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: #666;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .code-block {
+            background: #f5f5f5;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            color: #333;
+            max-height: 150px;
+            overflow-y: auto;
+            word-break: break-all;
+        }
+
+        /* Form Styles */
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        /* Button Styles */
+        .button-group {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+
+        button {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2563eb;
+        }
+
+        .btn-secondary {
+            background: #e5e7eb;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #d1d5db;
+        }
+
+        .btn-small {
+            padding: 4px 12px;
+            font-size: 12px;
+        }
+
+        /* Alert Styles */
+        .alert {
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            font-size: 13px;
+            display: none;
+        }
+
+        .alert.active {
+            display: block;
+        }
+
+        .alert-error {
+            background: #fee;
+            border: 1px solid #fcc;
+            color: #c33;
+        }
+
+        .alert-success {
+            background: #efe;
+            border: 1px solid #cfc;
+            color: #3c3;
+        }
+
+        /* Mode Indicator */
+        .mode-indicator {
+            padding: 3px 8px;
+            background: #f0f0f0;
+            border-radius: 3px;
+            font-size: 11px;
+            color: #666;
+            display: inline-block;
+            margin-left: 10px;
+        }
+
+        .mode-indicator.edit {
+            background: #ffe5e5;
+            color: #c33;
+        }
+
+        /* Hidden Styles */
+        .hidden {
+            display: none !important;
+        }
+
+        .modal-body {
+            display: none;
+        }
+
+        .modal-body.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Left Panel: JSON Editor -->
+        <div class="panel">
+            <h2>Raw JSON Editor</h2>
+            <textarea id="jsonEditor" placeholder="Paste JSON here..."></textarea>
+        </div>
+
+        <!-- Right Panel: Graph View -->
+        <div class="panel">
+            <h2>Graph Visualization</h2>
+            <div class="graph-area" id="graphArea"></div>
+        </div>
+    </div>
+
+    <!-- Node Editor Modal -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal">
+            <div class="modal-header">
+                <span id="modalTitle">Node Details</span>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+
+            <div class="modal-content">
+                <div class="alert alert-error" id="errorAlert"></div>
+                <div class="alert alert-success" id="successAlert"></div>
+
+                <!-- View Mode -->
+                <div class="modal-body" id="viewMode">
+                    <div class="section">
+                        <div class="section-title">Content</div>
+                        <div class="code-block" id="contentDisplay"></div>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">JSON Path</div>
+                        <div class="code-block" id="pathDisplay"></div>
+                    </div>
+
+                    <div class="button-group">
+                        <button class="btn-primary" onclick="enterEditMode()">Edit</button>
+                    </div>
+                </div>
+
+                <!-- Edit Mode -->
+                <div class="modal-body" id="editMode">
+                    <div id="editFieldsContainer"></div>
+
+                    <div class="button-group">
+                        <button class="btn-secondary" onclick="cancelEdit()">Cancel</button>
+                        <button class="btn-primary" onclick="saveChanges()">Save</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sample JSON Data with Fruits
+        const SAMPLE_JSON = {
+            fruits: [
+                {
+                    name: "Apple",
+                    color: "#FF0000",
+                    weight: "150g",
+                    season: "Fall"
+                },
+                {
+                    name: "Banana",
+                    color: "#FFFF00",
+                    weight: "120g",
+                    season: "Year-round"
+                },
+                {
+                    name: "Orange",
+                    color: "#FFA500",
+                    weight: "180g",
+                    season: "Winter"
+                }
+            ]
+        };
+
+        // State Management
+        let currentJson = SAMPLE_JSON;
+        let selectedNode = null;
+        let selectedNodePath = null;
+        let editValues = {};
+        let isEditMode = false;
+
+        // Initialize
+        function init() {
+            updateJsonDisplay();
+            renderGraph();
+        }
+
+        // Update JSON Editor
+        function updateJsonDisplay() {
+            const editor = document.getElementById('jsonEditor');
+            editor.value = JSON.stringify(currentJson, null, 2);
+        }
+
+        // Render Graph Nodes
+        function renderGraph() {
+            const graphArea = document.getElementById('graphArea');
+            graphArea.innerHTML = '';
+
+            // Render fruit nodes
+            currentJson.fruits.forEach((fruit, index) => {
+                const nodeEl = document.createElement('div');
+                nodeEl.className = 'node';
+                nodeEl.innerHTML = `
+                    <div class="node-title">${fruit.name}</div>
+                    <div class="node-data">
+                        <strong>Color:</strong> ${fruit.color}<br>
+                        <strong>Weight:</strong> ${fruit.weight}<br>
+                        <strong>Season:</strong> ${fruit.season}
+                    </div>
+                `;
+                nodeEl.onclick = () => selectNode(fruit, ['fruits', index]);
+                graphArea.appendChild(nodeEl);
+            });
+        }
+
+        // Select Node
+        function selectNode(nodeData, nodePath) {
+            selectedNode = nodeData;
+            selectedNodePath = nodePath;
+            openModal();
+            renderViewMode();
+        }
+
+        // Open Modal
+        function openModal() {
+            document.getElementById('modalOverlay').classList.add('active');
+            isEditMode = false;
+            showViewMode();
+        }
+
+        // Close Modal
+        function closeModal() {
+            document.getElementById('modalOverlay').classList.remove('active');
+            selectedNode = null;
+            selectedNodePath = null;
+            editValues = {};
+        }
+
+        // Show View Mode
+        function showViewMode() {
+            document.getElementById('viewMode').classList.add('active');
+            document.getElementById('editMode').classList.remove('active');
+            document.getElementById('modalTitle').innerText = 'Node Details';
+            isEditMode = false;
+        }
+
+        // Show Edit Mode
+        function showEditMode() {
+            document.getElementById('viewMode').classList.remove('active');
+            document.getElementById('editMode').classList.add('active');
+            document.getElementById('modalTitle').innerText = 'Edit Node';
+            isEditMode = true;
+        }
+
+        // Render View Mode
+        function renderViewMode() {
+            if (!selectedNode) return;
+
+            // Display content
+            const content = JSON.stringify(selectedNode, null, 2);
+            document.getElementById('contentDisplay').innerText = content;
+
+            // Display path
+            const path = '$["' + selectedNodePath.join('"]["') + '"]';
+            document.getElementById('pathDisplay').innerText = path;
+        }
+
+        // Enter Edit Mode
+        function enterEditMode() {
+            if (!selectedNode) return;
+
+            // Prepare edit values
+            editValues = { ...selectedNode };
+
+            // Render form fields
+            const container = document.getElementById('editFieldsContainer');
+            container.innerHTML = '';
+
+            Object.keys(editValues).forEach(key => {
+                const value = editValues[key];
+                const formGroup = document.createElement('div');
+                formGroup.className = 'form-group';
+                formGroup.innerHTML = `
+                    <label>${key}</label>
+                    <input 
+                        type="text" 
+                        value="${value}"
+                        onchange="updateEditValue('${key}', this.value)"
+                    >
+                `;
+                container.appendChild(formGroup);
+            });
+
+            showEditMode();
+        }
+
+        // Update Edit Value
+        function updateEditValue(key, value) {
+            editValues[key] = value;
+        }
+
+        // Save Changes
+        function saveChanges() {
+            try {
+                clearAlerts();
+
+                if (!selectedNodePath) {
+                    showError('Invalid node path');
+                    return;
+                }
+
+                // Navigate to target and update
+                let target = currentJson;
+                for (let i = 0; i < selectedNodePath.length - 1; i++) {
+                    target = target[selectedNodePath[i]];
+                }
+
+                const lastKey = selectedNodePath[selectedNodePath.length - 1];
+                
+                // Update node with new values
+                Object.keys(editValues).forEach(key => {
+                    const value = editValues[key];
+                    // Try to convert to number if it looks like one
+                    target[lastKey][key] = isNaN(value) ? value : (isNaN(Number(value)) ? value : Number(value));
+                });
+
+                // Update displays
+                updateJsonDisplay();
+                renderGraph();
+                
+                // Reset modal
+                selectedNode = target[lastKey];
+                renderViewMode();
+                showViewMode();
+
+                showSuccess('Node updated successfully!');
+            } catch (error) {
+                showError('Error saving changes: ' + error.message);
+            }
+        }
+
+        // Cancel Edit
+        function cancelEdit() {
+            editValues = {};
+            renderViewMode();
+            showViewMode();
+        }
+
+        // Alert Functions
+        function showError(message) {
+            const alert = document.getElementById('errorAlert');
+            alert.innerText = '⚠ Error: ' + message;
+            alert.classList.add('active');
+            setTimeout(() => alert.classList.remove('active'), 3000);
+        }
+
+        function showSuccess(message) {
+            const alert = document.getElementById('successAlert');
+            alert.innerText = '✓ ' + message;
+            alert.classList.add('active');
+            setTimeout(() => alert.classList.remove('active'), 2000);
+        }
+
+        function clearAlerts() {
+            document.getElementById('errorAlert').classList.remove('active');
+            document.getElementById('successAlert').classList.remove('active');
+        }
+
+        // Close modal when clicking overlay
+        document.getElementById('modalOverlay').addEventListener('click', (e) => {
+            if (e.target.id === 'modalOverlay') closeModal();
+        });
+
+        // Initialize on page load
+        window.onload = init;
+    </script>
+</body>
+</html>
+```
+
+## How to Use This Example
+
+1. **Save the HTML** to a file (e.g., `json-editor.html`)
+2. **Open in browser** - just double-click the file or use a local server
+3. **Click any fruit node** to open the modal
+4. **Click Edit** to modify values
+5. **Watch the left panel** update in real-time when you save!
+
+## Features Demonstrated
+
+✅ **View Mode** - Display node content and JSON path
+✅ **Edit Mode** - Modify individual properties
+✅ **Save** - Persist changes to JSON
+✅ **Cancel** - Discard changes
+✅ **Real-Time Sync** - Both panels update together
+✅ **Type Conversion** - Automatic number detection
+✅ **Error Handling** - User-friendly error messages
+✅ **Responsive UI** - Modal and animations
+
+## Key Concepts
+
+### Data Flow
+```
+Click Node → Open Modal → Click Edit → Modify Fields → 
+Click Save → Update JSON → Render Graph → Update Editor
+```
+
+### State Management
+- `currentJson` - Main data source
+- `selectedNode` - Currently selected node
+- `selectedNodePath` - Path to selected node
+- `editValues` - Temporary edit state
+- `isEditMode` - Current mode flag
+
+### Functions
+- `selectNode()` - Handle node selection
+- `enterEditMode()` - Switch to edit interface
+- `saveChanges()` - Persist modifications
+- `cancelEdit()` - Discard changes
+- `renderGraph()` - Draw nodes from data
+- `renderViewMode()` - Display node details
+
+## Customization Ideas
+
+1. **Add different fruit types** - Extend the SAMPLE_JSON
+2. **Validate fields** - Add regex patterns for values
+3. **Add delete button** - Remove nodes
+4. **Add create button** - Add new fruits
+5. **Save to localStorage** - Persist data between sessions
+6. **Export/Import** - Download/upload JSON files
+
+---
+
+This example shows how the JSON node editor works in practice, with both the conceptual and practical implementation!
