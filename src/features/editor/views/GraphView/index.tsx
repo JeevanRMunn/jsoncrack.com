@@ -14,6 +14,7 @@ import { NotSupported } from "./NotSupported";
 import { OptionsMenu } from "./OptionsMenu";
 import { SecureInfo } from "./SecureInfo";
 import { ZoomControl } from "./ZoomControl";
+import { AiOutlineEdit } from "react-icons/ai";
 import useGraph from "./stores/useGraph";
 
 const StyledEditorWrapper = styled.div<{ $widget: boolean; $showRulers: boolean }>`
@@ -68,6 +69,7 @@ const StyledEditorWrapper = styled.div<{ $widget: boolean; $showRulers: boolean 
   @media only screen and (max-width: 320px) {
     height: 100vh;
   }
+  
 `;
 
 const layoutOptions = {
@@ -144,6 +146,7 @@ export const GraphView = ({ isWidget = false }: GraphProps) => {
   const gesturesEnabled = useConfig(state => state.gesturesEnabled);
   const rulersEnabled = useConfig(state => state.rulersEnabled);
   const [debouncedLoading] = useDebouncedValue(loading, 300);
+  const selectedNode = useGraph(state => state.selectedNode);
 
   const callback = React.useCallback(() => {
     const canvas = document.querySelector(".jsoncrack-canvas") as HTMLDivElement | null;
@@ -191,6 +194,8 @@ export const GraphView = ({ isWidget = false }: GraphProps) => {
         >
           <GraphCanvas isWidget={isWidget} />
         </Space>
+
+        {/* per-node edit buttons are rendered inside each CustomNode */}
       </StyledEditorWrapper>
     </Box>
   );

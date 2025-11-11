@@ -43,9 +43,11 @@ const Node = ({ node, x, y }: CustomNodeProps) => (
     y={0}
     $isObject
   >
-    {node.text.map((row, index) => (
-      <Row key={`${node.id}-${index}`} row={row} x={x} y={y} index={index} />
-    ))}
+    <div style={{ position: "relative", width: "100%", height: "100%", pointerEvents: "none" }}>
+      {node.text.map((row, index) => (
+        <Row key={`${node.id}-${index}`} row={row} x={x} y={y} index={index} />
+      ))}
+    </div>
   </Styled.StyledForeignObject>
 );
 

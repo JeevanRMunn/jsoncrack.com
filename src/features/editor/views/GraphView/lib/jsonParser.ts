@@ -22,7 +22,11 @@ export const parser = (json: string): Graph => {
   let edgeId = 1;
 
   function traverse(node: Node, parentId?: string) {
-    const id = String(nodeId++);
+    // Use a stable id derived from the node's JSON path when possible so
+    // nodes keep their identity across reparses. Fall back to an incrementing
+    // id when path information isn't available.
+    const path = getNodePath(node) ?? [];
+    const id = path && path.length > 0 ? JSON.stringify(path) : String(nodeId++);
     const text: NodeRow[] = [];
 
     // If parentId is provided, create an edge from parentId to the current node id

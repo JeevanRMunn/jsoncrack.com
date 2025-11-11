@@ -1,4 +1,4 @@
-import React, { useCallback } from "react";
+import React, { useCallback, useRef, useEffect } from "react";
 import { LoadingOverlay } from "@mantine/core";
 import styled from "styled-components";
 import Editor, { type EditorProps, loader, type OnMount, useMonaco } from "@monaco-editor/react";
@@ -72,6 +72,31 @@ const TextEditor = () => {
     });
   }, []);
 
+  // Keep a reference to the editor instance so other parts of the app
+  // can request focus by dispatching a custom event.
+  const editorRef = useRef<any>(null);
+
+  const handleMountWithRef: OnMount = useCallback(editor => {
+    editorRef.current = editor;
+    editor.onDidPaste(() => {
+      editor.getAction("editor.action.formatDocument")?.run();
+    });
+  }, []);
+
+  useEffect(() => {
+    const handler = () => {
+      try {
+        // Monaco editor exposes a focus method
+        editorRef.current?.focus();
+      } catch (e) {
+        /* ignore */
+      }
+    };
+
+    window.addEventListener("jsoncrack:focus-editor", handler as EventListener);
+    return () => window.removeEventListener("jsoncrack:focus-editor", handler as EventListener);
+  }, []);
+
   return (
     <StyledEditorWrapper>
       <StyledWrapper>
@@ -83,7 +108,7 @@ const TextEditor = () => {
           theme={theme}
           value={contents}
           options={editorOptions}
-          onMount={handleMount}
+          onMount={handleMountWithRef}
           onValidate={errors => setError(errors[0]?.message || "")}
           onChange={contents => setContents({ contents, skipUpdate: true })}
           loading={<LoadingOverlay visible />}
