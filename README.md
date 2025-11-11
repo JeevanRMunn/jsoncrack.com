@@ -41,6 +41,7 @@ JSON Crack is a tool for visualizing JSON data in a structured, interactive grap
 * **JSON Schema**: Create JSON Schema, mock data, and validate various data formats.
 * **Advanced Tools**: Decode JWT, randomize data, and run jq or JSON path queries.
 * **Export Image**: Download your visualization as PNG, JPEG, or SVG.
+* **Interactive Node Editor**: Click any node in the graph visualization to edit its properties with real-time synchronization.
 * **Privacy**: All data processing is local; nothing is stored on our servers.
 
 ## Recognition
@@ -83,6 +84,23 @@ Here is what you need to be able to run JSON Crack.
 
 
 ## Development
+
+### New Feature: Interactive Node Editor
+
+The JSON editor now includes interactive node editing capabilities. Users can:
+
+1. **Click** any node in the graph visualization
+2. **Click Edit** to modify node properties
+3. **Save** changes (syncs with raw JSON editor)
+4. **Cancel** to discard changes
+
+Changes are reflected in real-time across both the graph visualization and the text editor.
+
+**Documentation:**
+- [Quick Start Guide](./QUICKSTART.md) - How to use the feature
+- [Implementation Guide](./IMPLEMENTATION_GUIDE.md) - Technical details
+- [Code Changes](./CODE_CHANGES.md) - What was modified
+- [Visual Diagrams](./DIAGRAMS.md) - Architecture reference
 
 ### Setup
 
