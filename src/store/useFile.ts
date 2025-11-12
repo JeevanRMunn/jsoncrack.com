@@ -34,6 +34,11 @@ interface JsonActions {
   setFile: (fileData: File) => void;
   setJsonSchema: (jsonSchema: object | null) => void;
   checkEditorSession: (url: Query, widget?: boolean) => void;
+    updateJsonAtPath: (
+    path: string | Array<string | number>,
+    value: unknown,
+    createMissing?: boolean
+  ) => Promise<void>;
 }
 
 export type File = {
@@ -129,6 +134,73 @@ const useFile = create<FileStates & JsonActions>()((set, get) => ({
   },
   setError: error => set({ error }),
   setHasChanges: hasChanges => set({ hasChanges }),
+  updateJsonAtPath: async (path, value, createMissing = true) => {
+    try {
+      // normalize path to array of keys/indexes
+      const toPathArray = (p: string | Array<string | number>) => {
+        if (Array.isArray(p)) return p as Array<string | number>;
+        // convert bracket notation to dot notation: a[0].b -> a.0.b
+        const replaced = p.replace(/\[(\d+)\]/g, ".$1");
+        return replaced
+          .split('.')
+          .filter(Boolean)
+          .map(segment => (/^\d+$/.test(segment) ? Number(segment) : segment));
+      };
+
+      const setValueAtPath = (
+        obj: any,
+        pathArr: Array<string | number>,
+        val: unknown,
+        createMiss: boolean
+      ) => {
+        if (!pathArr.length) return val;
+        let cur = obj;
+        for (let i = 0; i < pathArr.length; i++) {
+          const key = pathArr[i];
+          const isLast = i === pathArr.length - 1;
+
+          if (isLast) {
+            // If the current value is an object and the new value is an object,
+            // merge them to preserve children
+            if (typeof cur[key as any] === 'object' && cur[key as any] !== null &&
+                typeof val === 'object' && val !== null && !Array.isArray(val)) {
+              cur[key as any] = { ...cur[key as any], ...val };
+            } else {
+              // Otherwise just set the new value
+              cur[key as any] = val;
+            }
+            return;
+          }
+
+          // ensure next container exists
+          if (typeof cur[key as any] === "undefined") {
+            if (!createMiss) return;
+            const nextKey = pathArr[i + 1];
+            cur[key as any] = typeof nextKey === "number" ? [] : {};
+          }
+
+          cur = cur[key as any];
+          // if cur is primitive, cannot descend
+          if (cur === null || (typeof cur !== "object" && !Array.isArray(cur))) return;
+        }
+      };
+
+      const pathArr = toPathArray(path);
+      const format = get().format;
+      const obj = (await contentToJson(get().contents, format)) as any;
+
+      setValueAtPath(obj, pathArr, value, createMissing);
+
+      const jsonStr = JSON.stringify(obj, null, 2);
+      const content = await jsonToContent(jsonStr, format);
+
+      // persist via existing setter
+      get().setContents({ contents: content, hasChanges: true });
+    } catch (error: any) {
+      if (error?.message) set({ error: error.message });
+      else set({ error: "Failed to update path" });
+    }
+  },
   fetchUrl: async url => {
     try {
       const res = await fetch(url);
