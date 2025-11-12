@@ -2,6 +2,7 @@ import React from "react";
 import { useComputedColorScheme } from "@mantine/core";
 import type { NodeProps } from "reaflow";
 import { Node } from "reaflow";
+import styled from "styled-components";
 import { useModal } from "../../../../../store/useModal";
 import type { NodeData } from "../../../../../types/graph";
 import useGraph from "../stores/useGraph";
@@ -21,9 +22,10 @@ const CustomNodeWrapper = (nodeProps: NodeProps<NodeData>) => {
   const colorScheme = useComputedColorScheme();
 
   const handleNodeClick = React.useCallback(
-    (_: React.MouseEvent<SVGGElement, MouseEvent>, data: NodeData) => {
+    (e: React.MouseEvent<SVGGElement, MouseEvent>, data: NodeData) => {
+      e.stopPropagation();
       if (setSelectedNode) setSelectedNode(data);
-      setVisible("NodeModal", true);
+      setVisible("EditNodeModal", true);
     },
     [setSelectedNode, setVisible]
   );
@@ -36,9 +38,11 @@ const CustomNodeWrapper = (nodeProps: NodeProps<NodeData>) => {
       label={null as any}
       onEnter={ev => {
         ev.currentTarget.style.stroke = "#3B82F6";
+        ev.currentTarget.style.cursor = "pointer";
       }}
       onLeave={ev => {
         ev.currentTarget.style.stroke = colorScheme === "dark" ? "#424242" : "#BCBEC0";
+        ev.currentTarget.style.cursor = "auto";
       }}
       style={{
         fill: colorScheme === "dark" ? "#292929" : "#ffffff",

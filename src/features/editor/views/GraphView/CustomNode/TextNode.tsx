@@ -5,6 +5,8 @@ import useConfig from "../../../../../store/useConfig";
 import { isContentImage } from "../lib/utils/calculateNodeSize";
 import { TextRenderer } from "./TextRenderer";
 import * as Styled from "./styles";
+import useGraph from "../stores/useGraph";
+import { useModal } from "../../../../../store/useModal";
 
 const StyledTextNodeWrapper = styled.span<{ $isParent: boolean }>`
   display: flex;
@@ -26,11 +28,19 @@ const StyledImage = styled.img`
   background: ${({ theme }) => theme.BACKGROUND_MODIFIER_ACCENT};
 `;
 
-const Node = ({ node, x, y }: CustomNodeProps) => {
+const Node = ({ node, x, y, onClick }: CustomNodeProps) => {
   const { text, width, height } = node;
   const imagePreviewEnabled = useConfig(state => state.imagePreviewEnabled);
   const isImage = imagePreviewEnabled && isContentImage(JSON.stringify(text[0].value));
   const value = text[0].value;
+  const setSelectedNode = useGraph(state => state.setSelectedNode);
+  const setVisible = useModal(state => state.setVisible);
+
+  const handleEditClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    setSelectedNode(node);
+    setVisible("EditNodeModal", true);
+  };
 
   return (
     <Styled.StyledForeignObject
@@ -39,6 +49,8 @@ const Node = ({ node, x, y }: CustomNodeProps) => {
       height={height}
       x={0}
       y={0}
+      onClick={onClick}
+      style={{ cursor: "pointer" }}
     >
       {isImage ? (
         <StyledImageWrapper>
@@ -50,10 +62,26 @@ const Node = ({ node, x, y }: CustomNodeProps) => {
           data-y={y}
           data-key={JSON.stringify(text)}
           $isParent={false}
+          style={{ position: "relative" }}
         >
           <Styled.StyledKey $value={value} $type={typeof text[0].value}>
             <TextRenderer>{value}</TextRenderer>
           </Styled.StyledKey>
+          <button
+            onClick={handleEditClick}
+            style={{
+              position: "absolute",
+              right: 4,
+              top: 2,
+              fontSize: "10px",
+              padding: "2px 6px",
+              cursor: "pointer",
+              zIndex: 10,
+              pointerEvents: "all",
+            }}
+          >
+            Edit
+          </button>
         </StyledTextNodeWrapper>
       )}
     </Styled.StyledForeignObject>
