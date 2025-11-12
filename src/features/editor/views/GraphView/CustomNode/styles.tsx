@@ -30,7 +30,8 @@ export const StyledForeignObject = styled.foreignObject<{ $isObject?: boolean }>
   font-size: 12px;
   font-weight: 500;
   overflow: hidden;
-  pointer-events: none;
+  /* allow pointer events so inline edit controls receive clicks */
+  pointer-events: auto;
 
   &.searched {
     background: rgba(27, 255, 0, 0.1);
@@ -98,4 +99,36 @@ export const StyledChildrenCount = styled.span`
   color: ${({ theme }) => theme.NODE_COLORS.CHILD_COUNT};
   padding: 10px;
   margin-left: -15px;
+`;
+
+export const StyledEditControls = styled.span`
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  margin-left: 8px;
+  pointer-events: all; /* enable interactions inside foreignObject */
+`;
+
+export const StyledEditInput = styled.input`
+  font-size: 12px;
+  font-family: monospace;
+  padding: 4px 6px;
+  border-radius: 3px;
+  border: 1px solid ${({ theme }) => theme.BACKGROUND_MODIFIER_ACCENT};
+  background: ${({ theme }) => theme.BACKGROUND_MODIFIER_ACCENT};
+  color: ${({ theme }) => theme.NODE_COLORS.TEXT};
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: 60px;
+  max-width: calc(100% - 70px);
+  white-space: normal;
+`;
+
+export const StyledEditButton = styled.button`
+  background: transparent;
+  border: none;
+  color: ${({ theme }) => theme.NODE_COLORS.NODE_VALUE};
+  cursor: pointer;
+  padding: 2px 4px;
+  font-size: 12px;
 `;

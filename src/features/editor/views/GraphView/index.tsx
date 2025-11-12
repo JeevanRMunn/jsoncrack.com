@@ -15,6 +15,7 @@ import { OptionsMenu } from "./OptionsMenu";
 import { SecureInfo } from "./SecureInfo";
 import { ZoomControl } from "./ZoomControl";
 import useGraph from "./stores/useGraph";
+import OverlayEditor from "./CustomNode/OverlayEditor";
 
 const StyledEditorWrapper = styled.div<{ $widget: boolean; $showRulers: boolean }>`
   width: 100%;
@@ -190,6 +191,7 @@ export const GraphView = ({ isWidget = false }: GraphProps) => {
           className="jsoncrack-space"
         >
           <GraphCanvas isWidget={isWidget} />
+          <OverlayEditor />
         </Space>
       </StyledEditorWrapper>
     </Box>
