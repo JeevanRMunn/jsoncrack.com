@@ -42,13 +42,18 @@ const CustomNodeWrapper = (nodeProps: NodeProps<NodeData>) => {
       }}
       style={{
         fill: colorScheme === "dark" ? "#292929" : "#ffffff",
-        stroke: colorScheme === "dark" ? "#424242" : "#BCBEC0",
+        stroke: colorScheme === "dark" ? "#424242" : "#BCBEC0",   
         strokeWidth: 1,
       }}
     >
       {({ node, x, y }) => {
         const hasKey = nodeProps.properties.text[0].key;
+        //node Content
+        const nodeContent = hasKey ? (<ObjectNode node={nodeProps.properties as NodeData} x={x} y={y} />) : (<TextNode node={nodeProps.properties as NodeData} x={x} y={y} />);
+
         if (!hasKey) return <TextNode node={nodeProps.properties as NodeData} x={x} y={y} />;
+
+        // Edit Button UI Functionality can be added here for object nodes
 
         return <ObjectNode node={node as NodeData} x={x} y={y} />;
       }}
