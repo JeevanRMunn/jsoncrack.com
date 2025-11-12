@@ -4,6 +4,8 @@ import { NODE_DIMENSIONS } from "../../../../../constants/graph";
 import type { NodeData } from "../../../../../types/graph";
 import { TextRenderer } from "./TextRenderer";
 import * as Styled from "./styles";
+import useGraph from "../stores/useGraph";
+import { useModal } from "../../../../../store/useModal";
 
 type RowProps = {
   row: NodeData["text"][number];
@@ -34,7 +36,17 @@ const Row = ({ row, x, y, index }: RowProps) => {
   );
 };
 
-const Node = ({ node, x, y }: CustomNodeProps) => (
+const Node = ({ node, x, y, onClick }: CustomNodeProps) => {
+  const setSelectedNode = useGraph(state => state.setSelectedNode);
+  const setVisible = useModal(state => state.setVisible);
+
+  const handleEditClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    setSelectedNode(node);
+    setVisible("EditNodeModal", true);
+  };
+
+  return (
   <Styled.StyledForeignObject
     data-id={`node-${node.id}`}
     width={node.width}
@@ -42,12 +54,45 @@ const Node = ({ node, x, y }: CustomNodeProps) => (
     x={0}
     y={0}
     $isObject
+    onClick={onClick}
+    style={{ cursor: "pointer", position: "relative" }}
   >
-    {node.text.map((row, index) => (
-      <Row key={`${node.id}-${index}`} row={row} x={x} y={y} index={index} />
-    ))}
+    <div style={{ position: "relative" }}>
+      {node.text.map((row, index) => (
+        <Row key={`${node.id}-${index}`} row={row} x={x} y={y} index={index} />
+      ))}
+      <button
+        onClick={handleEditClick}
+        style={{
+          position: "absolute",
+          right: 4,
+          top: 2,
+          fontSize: "10px",
+          padding: "2px 6px",
+          cursor: "pointer",
+          zIndex: 10,
+          pointerEvents: "all",
+        }}
+      >
+        Edit
+      </button>
+    </div>
   </Styled.StyledForeignObject>
-);
+  );
+};
+
+const normalize = (rows: NodeData["text"]) => {
+  if (!rows || rows.length === 0) return {};
+  if (rows.length === 1 && !rows[0].key) return rows[0].value;
+
+  const obj: Record<string, any> = {};
+  rows.forEach(r => {
+    if (r.key && r.type !== "array" && r.type !== "object") {
+      obj[r.key] = r.value;
+    }
+  });
+  return obj;
+};
 
 function propsAreEqual(prev: CustomNodeProps, next: CustomNodeProps) {
   return (
