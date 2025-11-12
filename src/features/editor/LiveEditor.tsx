@@ -2,6 +2,7 @@ import React from "react";
 import { useSessionStorage } from "@mantine/hooks";
 import styled from "styled-components";
 import { ViewMode } from "../../enums/viewMode.enum";
+import { NodeEditSidebar } from "../modals/NodeEditSidebar";
 import { GraphView } from "./views/GraphView";
 import { TreeView } from "./views/TreeView";
 
@@ -41,9 +42,12 @@ const View = () => {
 
 const LiveEditor = () => {
   return (
-    <StyledLiveEditor onContextMenuCapture={e => e.preventDefault()}>
-      <View />
-    </StyledLiveEditor>
+    <>
+      <StyledLiveEditor onContextMenuCapture={e => e.preventDefault()}>
+        <View />
+      </StyledLiveEditor>
+      <NodeEditSidebar />
+    </>
   );
 };
 
