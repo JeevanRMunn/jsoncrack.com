@@ -9,10 +9,22 @@
     "no-empty": "error",
     "no-multiple-empty-lines": "error",
     "no-irregular-whitespace": "error",
-    "strict": ["error", "never"],
-    "linebreak-style": ["error", "unix"],
-    "quotes": ["error", "double", { "avoidEscape": true }],
-    "semi": ["error", "always"],
+    "strict": [
+      "error",
+      "never"
+    ],
+    "linebreak-style": "off",
+    "quotes": [
+      "error",
+      "double",
+      {
+        "avoidEscape": true
+      }
+    ],
+    "semi": [
+      "error",
+      "always"
+    ],
     "prefer-const": "error",
     "space-before-function-paren": [
       "error",
@@ -23,7 +35,17 @@
       }
     ]
   },
-  "extends": ["next/core-web-vitals", "prettier", "plugin:@typescript-eslint/recommended"],
-  "plugins": ["prettier", "unused-imports"],
-  "ignorePatterns": ["src/enums", "next.config.js"]
+  "extends": [
+    "next/core-web-vitals",
+    "prettier",
+    "plugin:@typescript-eslint/recommended"
+  ],
+  "plugins": [
+    "prettier",
+    "unused-imports"
+  ],
+  "ignorePatterns": [
+    "src/enums",
+    "next.config.js"
+  ]
 }

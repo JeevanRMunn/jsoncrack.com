@@ -3,6 +3,7 @@
   "singleQuote": false,
   "semi": true,
   "printWidth": 100,
+  "endOfLine": "auto",
   "arrowParens": "avoid",
   "importOrder": [
     "^(react/(.*)$)|^(react$)",
@@ -14,6 +15,12 @@
     "^src/(.*)$",
     "^[./]"
   ],
-  "importOrderParserPlugins": ["typescript", "jsx", "decorators-legacy"],
-  "plugins": ["@trivago/prettier-plugin-sort-imports"]
+  "importOrderParserPlugins": [
+    "typescript",
+    "jsx",
+    "decorators-legacy"
+  ],
+  "plugins": [
+    "@trivago/prettier-plugin-sort-imports"
+  ]
 }
