@@ -51,19 +51,29 @@ const useGraph = create<Graph & GraphActions>((set, get) => ({
   setSelectedNode: nodeData => set({ selectedNode: nodeData }),
   setGraph: (data, options) => {
     const { nodes, edges } = parser(data ?? useJson.getState().json);
+    const currentSelectedNode = get().selectedNode;
 
     if (nodes.length > SUPPORTED_LIMIT) {
       return set({
         aboveSupportedLimit: true,
         ...options,
         loading: false,
+        selectedNode: null, // Clear selected node if over limit
       });
+    }
+
+    // Update selected node to match the new node data if it exists in the new graph
+    let updatedSelectedNode = currentSelectedNode;
+    if (currentSelectedNode) {
+      const matchingNode = nodes.find(node => node.id === currentSelectedNode.id);
+      updatedSelectedNode = matchingNode || null;
     }
 
     set({
       nodes,
       edges,
       aboveSupportedLimit: false,
+      selectedNode: updatedSelectedNode,
       ...options,
     });
   },
