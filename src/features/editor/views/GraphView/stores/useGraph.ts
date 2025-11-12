@@ -1,5 +1,6 @@
 import type { ViewPort } from "react-zoomable-ui/dist/ViewPort";
 import type { CanvasDirection } from "reaflow/dist/layout/elkLayout";
+import type { JSONPath } from "jsonc-parser";
 import { create } from "zustand";
 import { SUPPORTED_LIMIT } from "../../../../../constants/graph";
 import useJson from "../../../../../store/useJson";
@@ -35,7 +36,8 @@ interface GraphActions {
   setLoading: (loading: boolean) => void;
   setDirection: (direction: CanvasDirection) => void;
   setViewPort: (ref: ViewPort) => void;
-  setSelectedNode: (nodeData: NodeData) => void;
+  setSelectedNode: (nodeData: NodeData | null) => void;
+  setSelectedNodeByPath: (path: JSONPath | undefined) => void;
   focusFirstNode: () => void;
   toggleFullscreen: (value: boolean) => void;
   zoomIn: () => void;
@@ -49,6 +51,13 @@ const useGraph = create<Graph & GraphActions>((set, get) => ({
   ...initialStates,
   clearGraph: () => set({ nodes: [], edges: [], loading: false }),
   setSelectedNode: nodeData => set({ selectedNode: nodeData }),
+  setSelectedNodeByPath: path => {
+    const targetPath = JSON.stringify(path ?? []);
+    const targetNode = get().nodes.find(node => JSON.stringify(node.path ?? []) === targetPath);
+    if (targetNode) {
+      set({ selectedNode: targetNode });
+    }
+  },
   setGraph: (data, options) => {
     const { nodes, edges } = parser(data ?? useJson.getState().json);
 
