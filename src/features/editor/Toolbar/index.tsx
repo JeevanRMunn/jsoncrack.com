@@ -10,6 +10,9 @@ import { FileMenu } from "./FileMenu";
 import { ToolsMenu } from "./ToolsMenu";
 import { ViewMenu } from "./ViewMenu";
 import { StyledToolElement } from "./styles";
+import useEditor from "../../../store/useEditor";
+import EditorModal from "../EditorModal";
+import { BiEdit, BiSave, BiX } from "react-icons/bi";
 
 const StyledTools = styled.div`
   position: relative;
@@ -41,6 +44,11 @@ function fullscreenBrowser() {
 }
 
 export const Toolbar = () => {
+  const isEditing = useEditor(state => state.isEditing);
+  const startEditing = useEditor(state => state.startEditing);
+  const save = useEditor(state => state.save);
+  const cancel = useEditor(state => state.cancel);
+
   return (
     <StyledTools>
       <Group gap="xs" justify="left" w="100%" style={{ flexWrap: "nowrap" }}>
@@ -52,6 +60,29 @@ export const Toolbar = () => {
         <FileMenu />
         <ViewMenu />
         <ToolsMenu />
+        {!isEditing ? (
+          <StyledToolElement title="Edit JSON" onClick={startEditing}>
+            <Flex align="center" gap="6">
+              <BiEdit size={16} />
+              Edit
+            </Flex>
+          </StyledToolElement>
+        ) : (
+          <>
+            <StyledToolElement title="Save changes" onClick={save}>
+              <Flex align="center" gap="6">
+                <BiSave size={16} />
+                Save
+              </Flex>
+            </StyledToolElement>
+            <StyledToolElement title="Cancel editing" onClick={cancel}>
+              <Flex align="center" gap="6">
+                <BiX size={16} />
+                Cancel
+              </Flex>
+            </StyledToolElement>
+          </>
+        )}
       </Group>
       <Group gap="xs" justify="right" w="100%" style={{ flexWrap: "nowrap" }}>
         <Link href="https://github.com/AykutSarac/jsoncrack.com" rel="noopener" target="_blank">
@@ -63,6 +94,7 @@ export const Toolbar = () => {
           <AiOutlineFullscreen size="18" />
         </StyledToolElement>
       </Group>
+      <EditorModal />
     </StyledTools>
   );
 };
