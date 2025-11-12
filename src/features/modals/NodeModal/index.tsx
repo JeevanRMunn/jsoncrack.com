@@ -27,7 +27,17 @@ const jsonPathToString = (path?: NodeData["path"]) => {
 };
 
 export const NodeModal = ({ opened, onClose }: ModalProps) => {
-  const nodeData = useGraph(state => state.selectedNode);
+  const selectedNode = useGraph(state => state.selectedNode);
+  const nodes = useGraph(state => state.nodes);
+
+  // Derive the latest nodeData from current nodes using the selected node's path.
+  // This ensures the modal shows live updates after edits that re-run the parser.
+  const nodeData = React.useMemo(() => {
+    if (!selectedNode) return null;
+    if (!selectedNode.path) return selectedNode; // fallback for nodes without path
+    const match = nodes.find(n => JSON.stringify(n.path) === JSON.stringify(selectedNode.path));
+    return match ?? selectedNode;
+  }, [selectedNode, nodes]);
 
   return (
     <Modal size="auto" opened={opened} onClose={onClose} centered withCloseButton={false}>
