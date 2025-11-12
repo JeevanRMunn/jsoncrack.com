@@ -30,7 +30,8 @@ export const StyledForeignObject = styled.foreignObject<{ $isObject?: boolean }>
   font-size: 12px;
   font-weight: 500;
   overflow: hidden;
-  pointer-events: none;
+  /* Enable interactions for inline editing */
+  pointer-events: all;
 
   &.searched {
     background: rgba(27, 255, 0, 0.1);
@@ -71,6 +72,11 @@ export const StyledKey = styled.span<{
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  position: relative;
+
+  &:hover .node-edit-btn {
+    opacity: 1;
+  }
 `;
 
 export const StyledRow = styled.span<{ $value: TextColorFn["$value"] }>`
@@ -84,6 +90,11 @@ export const StyledRow = styled.span<{ $value: TextColorFn["$value"] }>`
   white-space: nowrap;
   border-bottom: 1px solid ${({ theme }) => theme.NODE_COLORS.DIVIDER};
   box-sizing: border-box;
+  position: relative;
+
+  &:hover .node-edit-btn {
+    opacity: 1;
+  }
 
   &:last-of-type {
     border-bottom: none;
@@ -98,4 +109,39 @@ export const StyledChildrenCount = styled.span`
   color: ${({ theme }) => theme.NODE_COLORS.CHILD_COUNT};
   padding: 10px;
   margin-left: -15px;
+`;
+
+export const StyledEditButton = styled.button`
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  background: ${({ theme }) => theme.BACKGROUND_MODIFIER_ACCENT};
+  color: ${({ theme }) => theme.NODE_COLORS.NODE_KEY};
+  border: 1px solid ${({ theme }) => theme.NODE_COLORS.DIVIDER};
+  border-radius: 2px;
+  font-size: 10px;
+  padding: 0 4px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease-in-out;
+  line-height: 16px;
+  height: 16px;
+  pointer-events: all;
+
+  &:hover {
+    opacity: 1;
+  }
+`;
+
+export const StyledInlineInput = styled.input`
+  all: unset;
+  font-family: monospace;
+  font-size: 12px;
+  padding: 2px 4px;
+  background: ${({ theme }) => theme.BACKGROUND_MODIFIER_ACCENT};
+  border: 1px solid ${({ theme }) => theme.NODE_COLORS.DIVIDER};
+  border-radius: 2px;
+  width: calc(100% - 8px);
+  box-sizing: border-box;
+  color: ${({ theme }) => theme.NODE_COLORS.NODE_VALUE};
 `;
