@@ -1,11 +1,11 @@
 import React from "react";
 import type { ModalProps } from "@mantine/core";
-import { Modal, Stack, Text, ScrollArea, Flex, CloseButton, Button, Textarea, Group } from "@mantine/core";
+import { Modal, Stack, Text, ScrollArea, Flex, CloseButton, Button, Textarea } from "@mantine/core";
 import { CodeHighlight } from "@mantine/code-highlight";
+import { parse, modify, applyEdits } from "jsonc-parser";
+import useJson from "../../../store/useJson";
 import type { NodeData } from "../../../types/graph";
 import useGraph from "../../editor/views/GraphView/stores/useGraph";
-import useJson from "../../../store/useJson";
-import { parse, modify, applyEdits } from "jsonc-parser";
 
 // return object from json removing array and object fields
 const normalizeNodeData = (nodeRows: NodeData["text"]) => {
@@ -64,7 +64,9 @@ export const NodeModal = ({ opened, onClose }: ModalProps) => {
       const parsed = parse(value);
 
       const path = nodeData.path ?? [];
-      const edits = modify(json, path, parsed, { formattingOptions: { insertSpaces: true, tabSize: 2 } });
+      const edits = modify(json, path, parsed, {
+        formattingOptions: { insertSpaces: true, tabSize: 2 },
+      });
       const newJson = applyEdits(json, edits);
       useJson.getState().setJson(newJson);
       setEditing(false);
@@ -122,7 +124,7 @@ export const NodeModal = ({ opened, onClose }: ModalProps) => {
             )}
           </ScrollArea.Autosize>
 
-          <Group position="right">
+          <Flex justify="flex-end" gap="xs">
             {!editing ? (
               <Button size="xs" variant="outline" onClick={() => setEditing(true)}>
                 Edit
@@ -137,7 +139,7 @@ export const NodeModal = ({ opened, onClose }: ModalProps) => {
                 </Button>
               </>
             )}
-          </Group>
+          </Flex>
 
           {error && (
             <Text fz="xs" color="red">
