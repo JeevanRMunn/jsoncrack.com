@@ -1,12 +1,12 @@
 import React from "react";
-import { useComputedColorScheme } from "@mantine/core";
-import type { NodeProps } from "reaflow";
 import { Node } from "reaflow";
-import { useModal } from "../../../../../store/useModal";
-import type { NodeData } from "../../../../../types/graph";
+import type { NodeProps } from "reaflow";
+import { useComputedColorScheme } from "@mantine/core";
 import useGraph from "../stores/useGraph";
+import { useModal } from "../../../../../store/useModal";
 import { ObjectNode } from "./ObjectNode";
 import { TextNode } from "./TextNode";
+import type { NodeData } from "../../../../../types/graph";
 
 export interface CustomNodeProps {
   node: NodeData;
@@ -21,9 +21,20 @@ const CustomNodeWrapper = (nodeProps: NodeProps<NodeData>) => {
   const colorScheme = useComputedColorScheme();
 
   const handleNodeClick = React.useCallback(
-    (_: React.MouseEvent<SVGGElement, MouseEvent>, data: NodeData) => {
+    (_ev: React.MouseEvent<SVGGElement, MouseEvent>, data: NodeData) => {
+      // instrumentation: verify handler runs in browser console
+      // remove or reduce logging after debugging
+      // eslint-disable-next-line no-console
+      console.log("CustomNode clicked:", data?.id);
       if (setSelectedNode) setSelectedNode(data);
-      setVisible("NodeModal", true);
+      if (setVisible) {
+        setVisible("NodeModal", true);
+        // eslint-disable-next-line no-console
+        console.log("Requested NodeModal open for", data?.id);
+      } else {
+        // eslint-disable-next-line no-console
+        console.warn("setVisible not available from useModal");
+      }
     },
     [setSelectedNode, setVisible]
   );
