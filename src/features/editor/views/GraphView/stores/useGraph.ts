@@ -60,9 +60,17 @@ const useGraph = create<Graph & GraphActions>((set, get) => ({
       });
     }
 
+    const currentSelectedNode = get().selectedNode;
+    let updatedSelectedNode: NodeData | null = null;
+
+    if (currentSelectedNode) {
+      updatedSelectedNode = nodes.find(node => node.id === currentSelectedNode.id) || null;
+    }
+
     set({
       nodes,
       edges,
+      selectedNode: updatedSelectedNode,
       aboveSupportedLimit: false,
       ...options,
     });
