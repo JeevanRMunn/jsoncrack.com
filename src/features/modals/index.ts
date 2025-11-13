@@ -6,3 +6,5 @@ export { SchemaModal } from "./SchemaModal";
 export { JQModal } from "./JQModal";
 export { TypeModal } from "./TypeModal";
 export { JPathModal } from "./JPathModal";
+//New modal becuase replacing old one might break something
+export { NodeEditModal } from "./NodeEditModal";
