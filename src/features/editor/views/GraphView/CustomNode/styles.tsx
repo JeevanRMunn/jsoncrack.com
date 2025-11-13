@@ -99,3 +99,29 @@ export const StyledChildrenCount = styled.span`
   padding: 10px;
   margin-left: -15px;
 `;
+
+export const StyledEditButton = styled.button`
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: #3B82F6;
+  border: 1px solid #2563EB;
+  border-radius: 4px;
+  padding: 4px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: all;
+  transition: all 0.2s ease;
+  color: white;
+
+  &:hover {
+    background: #2563EB;
+    border-color: #1D4ED8;
+  }
+
+  &:active {
+    transform: scale(0.95);
+  }
+`;
