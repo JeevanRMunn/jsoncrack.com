@@ -43,6 +43,7 @@ interface GraphActions {
   centerView: () => void;
   clearGraph: () => void;
   setZoomFactor: (zoomFactor: number) => void;
+  updateNodeValue: (nodeId: string, newValue: string) => void;
 }
 
 const useGraph = create<Graph & GraphActions>((set, get) => ({
@@ -101,6 +102,35 @@ const useGraph = create<Graph & GraphActions>((set, get) => ({
   },
   toggleFullscreen: fullscreen => set({ fullscreen }),
   setViewPort: viewPort => set({ viewPort }),
+  updateNodeValue: (nodeId: string, newValue: string) => {
+    const state = get();
+    const updatedNodes = state.nodes.map(node => {
+      if (node.id === nodeId) {
+        return {
+          ...node,
+          text: node.text.map((row, index) => {
+            if (index === 0) {
+              return {
+                ...row,
+                value: newValue,
+              };
+            }
+            return row;
+          }),
+        };
+      }
+      return node;
+    });
+
+    const updatedSelectedNode = state.selectedNode
+      ? updatedNodes.find(node => node.id === state.selectedNode?.id) || state.selectedNode
+      : null;
+
+    set({
+      nodes: updatedNodes,
+      selectedNode: updatedSelectedNode,
+    });
+  },
 }));
 
 export default useGraph;

@@ -3,6 +3,7 @@ import useGraph from "../features/editor/views/GraphView/stores/useGraph";
 
 interface JsonActions {
   setJson: (json: string) => void;
+  updateJsonOnly: (json: string) => void;
   getJson: () => string;
   clear: () => void;
 }
@@ -20,6 +21,9 @@ const useJson = create<JsonStates & JsonActions>()((set, get) => ({
   setJson: json => {
     set({ json, loading: false });
     useGraph.getState().setGraph(json);
+  },
+  updateJsonOnly: json => {
+    set({ json, loading: false });
   },
   clear: () => {
     set({ json: "", loading: false });
