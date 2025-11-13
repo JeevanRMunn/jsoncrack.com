@@ -1,59 +1,55 @@
-import React from "react";
-import type { CustomNodeProps } from ".";
-import { NODE_DIMENSIONS } from "../../../../../constants/graph";
-import type { NodeData } from "../../../../../types/graph";
-import { TextRenderer } from "./TextRenderer";
-import * as Styled from "./styles";
+﻿import React, { useState } from "react";
 
-type RowProps = {
-  row: NodeData["text"][number];
-  x: number;
-  y: number;
-  index: number;
-};
-
-const Row = ({ row, x, y, index }: RowProps) => {
-  const rowPosition = index * NODE_DIMENSIONS.ROW_HEIGHT;
-
-  const getRowText = () => {
-    if (row.type === "object") return `{${row.childrenCount ?? 0} keys}`;
-    if (row.type === "array") return `[${row.childrenCount ?? 0} items]`;
-    return row.value;
-  };
-
-  return (
-    <Styled.StyledRow
-      $value={row.value}
-      data-key={`${row.key}: ${row.value}`}
-      data-x={x}
-      data-y={y + rowPosition}
-    >
-      <Styled.StyledKey $type="object">{row.key}: </Styled.StyledKey>
-      <TextRenderer>{getRowText()}</TextRenderer>
-    </Styled.StyledRow>
-  );
-};
-
-const Node = ({ node, x, y }: CustomNodeProps) => (
-  <Styled.StyledForeignObject
-    data-id={`node-${node.id}`}
-    width={node.width}
-    height={node.height}
-    x={0}
-    y={0}
-    $isObject
-  >
-    {node.text.map((row, index) => (
-      <Row key={`${node.id}-${index}`} row={row} x={x} y={y} index={index} />
-    ))}
-  </Styled.StyledForeignObject>
-);
-
-function propsAreEqual(prev: CustomNodeProps, next: CustomNodeProps) {
-  return (
-    JSON.stringify(prev.node.text) === JSON.stringify(next.node.text) &&
-    prev.node.width === next.node.width
-  );
+interface EditableNodeProps {
+    value: string;
+    onSave: (newValue: string) => void;
 }
 
-export const ObjectNode = React.memo(Node, propsAreEqual);
+const EditableNode: React.FC<EditableNodeProps> = ({ value, onSave }) => {
+    const [isEditing, setIsEditing] = useState(false);
+    const [tempValue, setTempValue] = useState(value);
+
+    const handleSave = () => {
+        onSave(tempValue);
+        setIsEditing(false);
+    };
+
+    const handleCancel = () => {
+        setTempValue(value);
+        setIsEditing(false);
+    };
+
+    return (
+        <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+            {isEditing ? (
+                <>
+                    <input
+                        type="text"
+                        value={tempValue}
+                        onChange={(e) => setTempValue(e.target.value)}
+                        style={{ width: "80px" }}
+                    />
+                    <button onClick={handleSave}>💾</button>
+                    <button onClick={handleCancel}>❌</button>
+                </>
+            ) : (
+                <>
+                    <span>{value}</span>
+                    <button
+                        style={{
+                            background: "none",
+                            border: "none",
+                            cursor: "pointer",
+                            fontSize: "14px",
+                        }}
+                        onClick={() => setIsEditing(true)}
+                    >
+                        ✏️
+                    </button>
+                </>
+            )}
+        </span>
+    );
+};
+
+export default EditableNode;
