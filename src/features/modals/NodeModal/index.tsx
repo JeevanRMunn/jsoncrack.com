@@ -1,25 +1,14 @@
 import React from "react";
 import { useState, useEffect } from "react";
 import type { ModalProps } from "@mantine/core";
-import { Modal, Stack, Text, ScrollArea, Flex, CloseButton, Button, Group, Box } from "@mantine/core";
-import Editor, { type EditorProps } from "@monaco-editor/react";
+import { Modal, Stack, Text, ScrollArea, Flex, CloseButton, Button, Group, TextInput, Textarea } from "@mantine/core";
 import toast from "react-hot-toast";
 import useJson from "../../../store/useJson";
 import useFile from "../../../store/useFile";
 import { CodeHighlight } from "@mantine/code-highlight";
 import type { NodeData, NodeRow } from "../../../types/graph";
 import useGraph from "../../editor/views/GraphView/stores/useGraph";
-import useConfig from "../../../store/useConfig";
-
-const editorOptions: EditorProps["options"] = {
-  formatOnPaste: true,
-  formatOnType: false,
-  tabSize: 2,
-  minimap: { enabled: false },
-  stickyScroll: { enabled: false },
-  scrollBeyondLastLine: false,
-  automaticLayout: true,
-};
+// Note: editing UI uses text inputs for primitive fields
 
 // return object from json removing array and object fields
 const normalizeNodeData = (nodeRows: NodeData["text"]) => {
@@ -45,25 +34,23 @@ const jsonPathToString = (path?: NodeData["path"]) => {
 export const NodeModal = ({ opened, onClose }: ModalProps) => {
   const nodeData = useGraph(state => state.selectedNode);
   const updateNodeAtPath = useJson(state => state.updateNodeAtPath);
+  const getJson = useJson(state => state.getJson);
   const setContents = useFile(state => state.setContents);
-  const theme = useConfig(state => (state.darkmodeEnabled ? "vs-dark" : "light"));
 
   const [isEditMode, setIsEditMode] = useState(false);
   const [editedRows, setEditedRows] = useState<NodeRow[]>([]);
-  const [editJson, setEditJson] = useState<string>("");
   const [isSaving, setIsSaving] = useState(false);
-  const [jsonError, setJsonError] = useState<string | null>(null);
 
   useEffect(() => {
     if (opened && nodeData) {
       setEditedRows(nodeData.text.map(r => ({ ...r })));
-      setEditJson(normalizeNodeData(nodeData.text));
+      // initialize editedRows only (text inputs will render primitive fields)
       setIsEditMode(false);
     }
   }, [opened, nodeData]);
 
   const handleEditClick = () => {
-    setEditedRows(nodeData?.text.map(r => ({ ...r })) ?? []);
+    // Don't reset editedRows; use the current state which reflects saved edits
     setIsEditMode(true);
   };
 
@@ -72,30 +59,16 @@ export const NodeModal = ({ opened, onClose }: ModalProps) => {
     setIsEditMode(false);
   };
 
-  const handleChangeJson = (value: string) => setEditJson(value);
-
   const handleSave = async () => {
     if (!nodeData) return;
-    if (jsonError) {
-      toast.error("Fix JSON errors before saving");
-      return;
-    }
     setIsSaving(true);
     try {
       // If the node represents an object (not a primitive), treat editJson as the edited content
       const isPrimitive = editedRows.length === 1 && !editedRows[0].key;
       if (!isPrimitive) {
-        // validate JSON
-        try {
-          JSON.parse(editJson);
-        } catch (e) {
-          throw new Error("Invalid JSON format");
-        }
-
-        // send as a single object row so updateNodeAtPath can parse it
-        const updatedJson = updateNodeAtPath(nodeData.path, [
-          { key: null, value: editJson, type: "object" as any },
-        ]) as any;
+        // Build rows from editedRows restricted to primitive fields only
+        const rows = editedRows.filter(r => r.key && r.type !== "object" && r.type !== "array");
+        const updatedJson = updateNodeAtPath(nodeData.path, rows) as any;
         // Also update the main file contents
         setContents({ contents: updatedJson, hasChanges: true, skipUpdate: false });
       } else {
@@ -112,8 +85,9 @@ export const NodeModal = ({ opened, onClose }: ModalProps) => {
         setContents({ contents: updatedJson, hasChanges: true, skipUpdate: false });
       }
       setIsEditMode(false);
+      // Use the editedRows as-is for display since they reflect what was just saved
+      // No need to refresh from graph store; the user's edits are the source of truth for display
       toast.success("Node updated");
-      onClose?.();
     } catch (err: any) {
       toast.error(err?.message ?? "Failed to update node");
     } finally {
@@ -121,14 +95,12 @@ export const NodeModal = ({ opened, onClose }: ModalProps) => {
     }
   };
 
-  const handleEditorChange = (value: string | undefined) => {
-    setEditJson(value ?? "");
-    try {
-      JSON.parse(value ?? "");
-      setJsonError(null);
-    } catch (e: any) {
-      setJsonError(e.message);
-    }
+  const handleChangeRow = (index: number, value: string) => {
+    setEditedRows(prev => {
+      const next = prev.slice();
+      next[index] = { ...next[index], value };
+      return next;
+    });
   };
 
   return (
@@ -163,23 +135,33 @@ export const NodeModal = ({ opened, onClose }: ModalProps) => {
           <ScrollArea.Autosize mah={250} maw={600}>
             {!isEditMode ? (
               <CodeHighlight
-                code={normalizeNodeData(nodeData?.text ?? [])}
+                code={normalizeNodeData(editedRows)}
                 miw={350}
                 maw={600}
                 language="json"
                 withCopyButton
               />
             ) : (
-              // When editing, show Monaco Editor for JSON with syntax highlighting
-              <Box style={{ height: "350px", width: "600px", border: "1px solid #ccc", marginBottom: "12px" }}>
-                <Editor
-                  value={editJson}
-                  onChange={handleEditorChange}
-                  language="json"
-                  theme={theme}
-                  options={editorOptions}
-                />
-              </Box>
+              <Stack gap="xs" miw={350} maw={600}>
+                {editedRows.length === 1 && !editedRows[0].key ? (
+                  <Textarea
+                    value={String(editedRows[0].value ?? "")}
+                    onChange={e => handleChangeRow(0, e.currentTarget.value)}
+                    minRows={3}
+                  />
+                ) : (
+                  editedRows
+                    .filter(row => row.type !== "object" && row.type !== "array")
+                    .map((row, idx) => (
+                      <TextInput
+                        key={idx}
+                        label={row.key ?? "value"}
+                        value={row.value === null ? "" : String(row.value)}
+                        onChange={e => handleChangeRow(idx, e.currentTarget.value)}
+                      />
+                    ))
+                )}
+              </Stack>
             )}
           </ScrollArea.Autosize>
         </Stack>

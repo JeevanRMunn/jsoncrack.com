@@ -109,7 +109,13 @@ const useJson = create<JsonStates & JsonActions>()((set, get) => ({
         }
 
         nodeRows.forEach(r => {
-          if (r.key) parent[last][r.key] = parseRowValue(r);
+          if (!r.key) return;
+          // support deletion marker: type === 'delete'
+          if ((r as any).type === "delete") {
+            delete parent[last][r.key];
+          } else {
+            parent[last][r.key] = parseRowValue(r);
+          }
         });
       }
 
