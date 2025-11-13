@@ -30,11 +30,14 @@ const initialStates: Graph = {
   aboveSupportedLimit: false,
 };
 
-interface GraphActions {
+export interface GraphActions {
+  updateNode?: (id: string, changes: Partial<NodeData>) => void;
+  setNodes?: (nodes: NodeData[]) => void;
   setGraph: (json?: string, options?: Partial<Graph>[]) => void;
   setLoading: (loading: boolean) => void;
   setDirection: (direction: CanvasDirection) => void;
   setViewPort: (ref: ViewPort) => void;
+  setNode?: (nodeData: NodeData) => void;
   setSelectedNode: (nodeData: NodeData) => void;
   focusFirstNode: () => void;
   toggleFullscreen: (value: boolean) => void;
@@ -47,8 +50,21 @@ interface GraphActions {
 
 const useGraph = create<Graph & GraphActions>((set, get) => ({
   ...initialStates,
+   // safely update a single node by id and update selectedNode if it matches
+   updateNode: (id, changes) =>
+    set(state => {
+      const idx = state.nodes?.findIndex(n => n.id === id);
+      if (idx == null || idx < 0) return state;
+      const nodes = [...state.nodes];
+      nodes[idx] = { ...nodes[idx], ...changes };
+      const selectedNode = state.selectedNode?.id === id ? { ...state.selectedNode, ...changes } : state.selectedNode;
+      return { ...state, nodes, selectedNode };
+    }),
+   // allow direct replace of nodes array (used by NodeModal fallback)
+   setNodes: (nodes: NodeData[]) => set({ nodes }),
   clearGraph: () => set({ nodes: [], edges: [], loading: false }),
   setSelectedNode: nodeData => set({ selectedNode: nodeData }),
+  setNode: nodeData => set({ selectedNode: nodeData }),
   setGraph: (data, options) => {
     const { nodes, edges } = parser(data ?? useJson.getState().json);
 
