@@ -2,6 +2,7 @@ import type { ViewPort } from "react-zoomable-ui/dist/ViewPort";
 import type { CanvasDirection } from "reaflow/dist/layout/elkLayout";
 import { create } from "zustand";
 import { SUPPORTED_LIMIT } from "../../../../../constants/graph";
+import { updateJsonAtPath, jsonToString } from "../../../../../lib/utils/jsonUpdater";
 import useJson from "../../../../../store/useJson";
 import type { EdgeData, NodeData } from "../../../../../types/graph";
 import { parser } from "../lib/jsonParser";
@@ -43,6 +44,7 @@ interface GraphActions {
   centerView: () => void;
   clearGraph: () => void;
   setZoomFactor: (zoomFactor: number) => void;
+  updateNode: (path: (string | number)[] | undefined, newValue: any) => void;
 }
 
 const useGraph = create<Graph & GraphActions>((set, get) => ({
@@ -101,6 +103,22 @@ const useGraph = create<Graph & GraphActions>((set, get) => ({
   },
   toggleFullscreen: fullscreen => set({ fullscreen }),
   setViewPort: viewPort => set({ viewPort }),
+  updateNode: (path, newValue) => {
+    try {
+      // Get the current JSON from the store
+      const currentJson = useJson.getState().json;
+      const jsonObj = JSON.parse(currentJson);
+
+      // Update the JSON at the specified path
+      const updatedJson = updateJsonAtPath(jsonObj, path, newValue);
+      const updatedJsonString = jsonToString(updatedJson);
+
+      // Update the file contents
+      useJson.getState().setJson(updatedJsonString);
+    } catch (error) {
+      console.error("Error updating node:", error);
+    }
+  },
 }));
 
 export default useGraph;
