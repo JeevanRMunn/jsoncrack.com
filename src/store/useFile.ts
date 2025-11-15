@@ -100,26 +100,32 @@ const useFile = create<FileStates & JsonActions>()((set, get) => ({
     }
   },
   setContents: async ({ contents, hasChanges = true, skipUpdate = false, format }) => {
-    try {
-      set({
-        ...(contents && { contents }),
-        error: null,
-        hasChanges,
-        format: format ?? get().format,
-      });
+  try {
+    // 1) Always update the editor contents + local state
+    set({
+      ...(contents && { contents }),
+      error: null,
+      hasChanges,
+      format: format ?? get().format,
+    });
 
-      const isFetchURL = window.location.href.includes("?");
-      const json = await contentToJson(get().contents, get().format);
+    // 2) If this update is coming FROM useJson (graph edit), don't loop back
+    if (skipUpdate) {
+      return;
+    }
 
-      if (!useConfig.getState().liveTransformEnabled && skipUpdate) return;
+    const isFetchURL = window.location.href.includes("?");
+    const json = await contentToJson(get().contents, get().format);
 
-      if (get().hasChanges && contents && contents.length < 80_000 && !isIframe() && !isFetchURL) {
-        sessionStorage.setItem("content", contents);
-        sessionStorage.setItem("format", get().format);
-        set({ hasChanges: true });
-      }
+    if (!useConfig.getState().liveTransformEnabled && skipUpdate) return;
 
-      debouncedUpdateJson(json);
+    if (get().hasChanges && contents && contents.length < 80_000 && !isIframe() && !isFetchURL) {
+      sessionStorage.setItem("content", contents);
+      sessionStorage.setItem("format", get().format);
+      set({ hasChanges: true });
+    }
+
+    debouncedUpdateJson(json);
     } catch (error: any) {
       if (error?.mark?.snippet) return set({ error: error.mark.snippet });
       if (error?.message) set({ error: error.message });
