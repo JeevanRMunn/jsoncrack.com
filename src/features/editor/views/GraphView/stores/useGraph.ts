@@ -16,6 +16,9 @@ export interface Graph {
   selectedNode: NodeData | null;
   path: string;
   aboveSupportedLimit: boolean;
+  editingNodeId: string | null;
+  editingRowIndex: number | null;
+  editingValue: string | null;
 }
 
 const initialStates: Graph = {
@@ -28,6 +31,9 @@ const initialStates: Graph = {
   selectedNode: null,
   path: "",
   aboveSupportedLimit: false,
+  editingNodeId: null,
+  editingRowIndex: null,
+  editingValue: null,
 };
 
 interface GraphActions {
@@ -43,7 +49,55 @@ interface GraphActions {
   centerView: () => void;
   clearGraph: () => void;
   setZoomFactor: (zoomFactor: number) => void;
+  startEditingNode: (nodeId: string, rowIndex: number, value: string) => void;
+  cancelEditingNode: () => void;
+  setEditingValue: (value: string) => void;
+  saveEditingNodeValue: () => void;
 }
+type JsonPath = (string | number)[];
+
+function safeParseJson(text: string): any | null {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+function setValueAtPath(target: any, path: JsonPath, newValue: any): any {
+  if (path.length === 0) return newValue;
+
+  const [head, ...rest] = path;
+  const key = typeof head === "number" ? head : String(head);
+
+  // Arrays
+  if (Array.isArray(target)) {
+    const index = typeof head === "number" ? head : Number(head);
+    const clone = [...target];
+    const currentChild = clone[index];
+    if (rest.length === 0) {
+      clone[index] = newValue;
+    } else {
+      clone[index] = setValueAtPath(currentChild, rest, newValue);
+    }
+    return clone;
+  }
+
+  // Objects
+  const base: any =
+    target !== null && typeof target === "object"
+      ? { ...target }
+      : {};
+
+  if (rest.length === 0) {
+    base[key] = newValue;
+  } else {
+    base[key] = setValueAtPath(base[key], rest, newValue);
+  }
+
+  return base;
+}
+
 
 const useGraph = create<Graph & GraphActions>((set, get) => ({
   ...initialStates,
@@ -101,6 +155,104 @@ const useGraph = create<Graph & GraphActions>((set, get) => ({
   },
   toggleFullscreen: fullscreen => set({ fullscreen }),
   setViewPort: viewPort => set({ viewPort }),
+  editingNodeId: null,
+  editingRowIndex: null,
+  editingValue: null,
+
+  startEditingNode: (nodeId, rowIndex, value) => set({
+    editingNodeId: nodeId,
+    editingRowIndex: rowIndex,
+    editingValue: value,
+  }),
+  cancelEditingNode: () => set({
+    editingNodeId: null,
+    editingRowIndex: null,
+    editingValue: null,
+  }),
+  setEditingValue: value => set({ editingValue: value }),
+  saveEditingNodeValue: () => {
+  const { editingNodeId, editingRowIndex, editingValue, nodes, selectedNode } = get();
+  if (!editingNodeId || editingValue == null) return;
+
+  const jsonStr = useJson.getState().json;
+  const root = safeParseJson(jsonStr);
+  if (root == null) {
+    set({ editingNodeId: null, editingRowIndex: null, editingValue: null });
+    return;
+  }
+
+  let updatedRoot = root;
+
+  // 1) Modal editing (editing the whole node JSON)
+  if (editingRowIndex == null && selectedNode?.path) {
+    // Here editingValue is the JSON text shown in the modal for that node.
+    const parsedNodeValue = safeParseJson(editingValue);
+    if (parsedNodeValue == null) {
+      // invalid JSON, abort and reset editing state
+      set({ editingNodeId: null, editingRowIndex: null, editingValue: null });
+      return;
+    }
+
+    updatedRoot = setValueAtPath(
+      root,
+      selectedNode.path as JsonPath,
+      parsedNodeValue
+    );
+  }
+
+  // 2) Row editing (single property in node details)
+  if (editingRowIndex != null) {
+    const node = nodes.find(n => n.id === editingNodeId);
+    if (!node || !node.path) {
+      set({ editingNodeId: null, editingRowIndex: null, editingValue: null });
+      return;
+    }
+
+    const row = node.text[editingRowIndex];
+    if (!row) {
+      set({ editingNodeId: null, editingRowIndex: null, editingValue: null });
+      return;
+    }
+
+    // Try to preserve numbers/booleans/null by parsing simple literals
+    let value: any = editingValue;
+    const trimmed = editingValue.trim();
+    const looksLikeLiteral =
+      trimmed === "true" ||
+      trimmed === "false" ||
+      trimmed === "null" ||
+      /^-?\d+(\.\d+)?$/.test(trimmed);
+
+    if (looksLikeLiteral) {
+      try {
+        value = JSON.parse(trimmed);
+      } catch {
+        value = editingValue;
+      }
+    }
+
+    const fullPath: JsonPath = [...(node.path as JsonPath), row.key];
+    updatedRoot = setValueAtPath(root, fullPath, value);
+  }
+
+  const updatedJsonStr = JSON.stringify(updatedRoot, null, 2);
+
+  // This will also update the left editor (via your setJson/useFile wiring)
+  useJson.getState().setJson(updatedJsonStr);
+
+  // Optionally re-parse to refresh nodes/edges + selectedNode
+  const { nodes: updatedNodes, edges: updatedEdges } = parser(updatedJsonStr);
+  set({
+    nodes: updatedNodes,
+    edges: updatedEdges,
+    selectedNode: updatedNodes.find(n => n.id === editingNodeId) ?? null,
+    editingNodeId: null,
+    editingRowIndex: null,
+    editingValue: null,
+  });
+},
 }));
 
+
 export default useGraph;
+
